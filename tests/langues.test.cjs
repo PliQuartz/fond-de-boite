@@ -30,10 +30,10 @@ test("Chaque libellé possède deux versions avec les mêmes paramètres",()=>{
 });
 
 test("Les nouveaux exemples ont des noms locaux et la même répartition dans les deux langues",()=>{
-  for(const key of ["agrumes","tulipe"]){
+  for(const [key,title] of [["agrumes","Clementines"],["tulipe","The tulip"],["hibou","The owl"]]){
     const fr=L.example("fr",key),en=L.example("en",key);
     assert.deepEqual(fr,M[key]());
-    assert.equal(en.title,key==="agrumes"?"Clementines":"The tulip");
+    assert.equal(en.title,title);
     assert.equal(B.solve(fr).layout,B.solve(en).layout);
     assert.equal(fr.prior,en.prior);
     assert.deepEqual(stock(en),stock(fr));
@@ -45,6 +45,10 @@ test("Les nouveaux exemples ont des noms locaux et la même répartition dans le
     en.palette[0].name="X";
     assert.notEqual(L.example("en",key).palette[0].name,"X");
   }
+  const owl=L.example("en","hibou");
+  assert.deepEqual(owl.palette.map(c=>c.name),["Cream","Midnight","Amber"]);
+  assert.equal(L.printable(owl),false);
+  assert.equal(L.printable(B.pin(owl,18,".")),true);
   const french=B.decode(Buffer.from(read("exemples/tulipe.json")));
   assert.equal(french.title,"La tulipe");
   assert.deepEqual(french.palette.map(c=>c.name),["Sable","Coquelicot","Feuille"]);

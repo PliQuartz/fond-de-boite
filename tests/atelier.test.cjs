@@ -27,9 +27,10 @@ const checkSheet=(p,r,svg)=>{
   }
 };
 
-test("Les exemples fournis sont bien les deux projets de l’atelier",()=>{
+test("Les exemples fournis sont bien les trois projets de l’atelier",()=>{
   assert.deepEqual(B.decode(read("clementines.json")),M.agrumes());
   assert.deepEqual(B.decode(read("tulipe.json")),M.tulipe());
+  assert.deepEqual(B.decode(read("hibou.json")),M.hibou());
   assert.deepEqual(R.dimensions(read("voilier.png")),{type:"image/png",w:140,h:110});
   assert.deepEqual(R.size(3600,1800),[26,13]);
   assert.deepEqual(R.size(1,300),[2,26]);
@@ -121,4 +122,31 @@ test("Un stock fictif permet 500 reprises reproductibles, avant et après le ran
     assert.equal(report.extra,r.extra);
     assert.deepEqual(report.pots.map(c=>c.left),r.pots.map(c=>c.left));
   }
+});
+
+test("Hibou · le total suffit mais une même pièce ne peut pas servir deux fois",()=>{
+  const p=M.hibou(),r=B.solve(p);
+  assert.equal(r.ok,false);assert.equal(r.open,28);assert.equal(r.total,28);
+  assert.equal(r.gap,0);assert.deepEqual(r.blocked,[{code:"C",missing:1}]);
+  assert.equal(p.prior,null);
+  assert.equal(p.target[3],p.palette[0].hex);assert.equal(p.laid[0][3],"B");
+  assert.throws(()=>B.advance(p,3));assert.throws(()=>F.svg(p));
+  for(const [i,row] of [[18,"ABCBABA"],[16,"ABABCBA"]]){
+    const next=B.pin(p,i,"."),sol=B.remember(next);
+    assert.equal(sol.ok,true);
+    assert.equal(sol.layout,"ABABABA"+"ABBBBBA"+row+"ABBABBA"+"AABABAA");
+    assert.equal(next.pins[34-i],"C");assert.equal(next.pins[i],".");
+    checkSheet(next,sol,F.svg(next));
+    const end=B.advance(copy(next),3);
+    assert.deepEqual(end.laid,["ABABABA","ABBBBBA",row]);
+    assert.deepEqual(end.palette.map(x=>x.stock),["8","6","0"]);
+    assert.equal(end.pins,".".repeat(35));assert.equal(end.prior,sol.layout);
+    checkSheet(end,B.solve(end),F.svg(end));
+  }
+  assert.deepEqual(p,M.hibou());
+  const two=copy(p);two.palette[0].stock="12";two.palette[2].stock="2";
+  const solved=B.solve(two);
+  assert.equal(solved.layout.slice(14,21),"ABCBCBA");
+  checkSheet(two,solved,F.svg(two));
+  assert.deepEqual(B.advance(two,3).palette.map(x=>x.stock),["8","6","0"]);
 });
