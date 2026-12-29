@@ -10,7 +10,7 @@ Aucune construction ni dépendance à télécharger. Ouvrez `index.html` localem
 | `calcul.js` | Validation, palette, affectation, pose et enregistrement des rangs |
 | `langues.js` | Libellés français et anglais, diagnostics, noms par défaut des exemples et des téléchargements |
 | `feuille.js` | Feuille autonome au format SVG et tirage A4 dans la langue affichée |
-| `exemples.js`, `exemples/` | Deux grilles modifiables et un dessin pour l’import |
+| `exemples.js`, `exemples/` | Trois grilles modifiables et un dessin pour l’import |
 | `tests/` | Contrôles reproductibles du moteur, des exemples et de la feuille |
 
 ## Quelle solution est choisie ?
@@ -82,9 +82,13 @@ node --test tests/calcul.test.cjs tests/atelier.test.cjs tests/reprise.test.cjs 
 
 Le test des petits stocks énumère les affectations admissibles pour 2 500 entrées déterministes et compare leurs minima au calcul. Un deuxième jeu construit 500 stocks à partir de plans réalisables, vérifie chaque réservation, valide le rang suivant, recharge le projet et vérifie les comptes. Les contrôles de la feuille relisent les lettres, les couleurs et les comptes imprimés.
 
+Avec [le hibou](exemples/hibou.json), les 28 pièces couvrent exactement les cases libres. Les colonnes 3 et 5 du troisième rang demandent toutes deux la seule pièce C. Le test de la [grille](tests/atelier.test.cjs) lève successivement chaque réservation en repartant du même brouillon. La case libérée prend A, tous les autres carrés libres gardent leur couleur. Le premier rang reste `ABABABA`, avec le carré B déjà collé à la place du A central du modèle. Un témoin échange une pièce A contre une pièce C avant le calcul et conserve les deux yeux ambre. Dans les trois cas on retrouve huit A et six B après le rang 3.
+
 Le fichier [reprise.test.cjs](tests/reprise.test.cjs) compare les plans, les JSON, les feuilles et les rangs validés après des saisies équivalentes. Il comporte aussi des clés répétées ou échappées, des textes à ne pas confondre avec des clés et des finitions identiques à l’écran.
 
 [langues.test.cjs](tests/langues.test.cjs) vérifie les libellés, les noms proposés, la lecture des erreurs, le contenu des deux feuilles et les exemples neufs. Dans la page, essayez la tulipe [en anglais](README.en.md). Changez de langue avec une quantité vide ou un rang partiellement saisi. Vérifiez la saisie et les annulations, puis rouvrez la copie dans l’autre langue. Contrôlez que le brouillon et le plan demandent deux noms différents.
+
+Pour vérifier deux manques simultanés, mettez le pot C du hibou à zéro. Sur les 28 cases qui restent à poser, le stock en couvre 27. Or les deux yeux exigent encore **deux** pièces C. Enregistrez ce brouillon et rouvrez-le. L’aperçu et la grille doivent rappeler les deux contraintes. Avec une seule pièce C remise dans le pot, le total suffit, mais les deux yeux restent bloqués. En ajoutant la seconde, on peut les poser tous les deux. Les manques ne s’additionnent pas.
 
 Pour l’interface, refaites les deux parcours du [guide](README.md). Essayez aussi de réserver plus de pièces d’une couleur que le pot n’en contient, puis de vider une quantité. Enregistrez ce brouillon, fermez la page et rechargez-le. Le champ doit rester vide. Essayez d’ouvrir un fichier de texte ordinaire. Le projet courant doit rester disponible. Vérifiez qu’une feuille récupérée avant un changement de stock n’est pas confondue avec les nouvelles instructions.
 

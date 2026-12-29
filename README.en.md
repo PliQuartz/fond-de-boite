@@ -1,6 +1,6 @@
 # Fond de boîte · Mosaic workshop
 
-[**Offline ZIP 1.1.0**](https://github.com/PliQuartz/fond-de-boite/releases/download/v1.1.0/fond-de-boite-1.1.0.zip) · [Open in English](https://pliquartz.github.io/fond-de-boite/#en) · [Guide français](README.md)
+[**Offline ZIP 1.2.0**](https://github.com/PliQuartz/fond-de-boite/releases/download/v1.2.0/fond-de-boite-1.2.0.zip) · [Open in English](https://pliquartz.github.io/fond-de-boite/#en) · [Guide français](README.md)
 
 Plan the rest of a mosaic with the tiles you have on hand. Keep the rows you’ve laid, reserve important colours and print the next steps. One cell takes one square tile.
 
@@ -9,6 +9,8 @@ Extract the entire folder and open `index.html` in a recent browser with JavaScr
 Switch between **English** and **Français** in the page or an open dialog. You keep the current project, entries and undo history. New examples have names in the language you choose. Once you start a project, its title and pot names stay as they are. Opening a French project in English keeps the original French names.
 
 ## Find the missing tile
+
+[Open the tulip](https://pliquartz.github.io/fond-de-boite/#en/tulipe) in a new tab or follow step 1 offline.
 
 1. In a fresh tab, choose **Examples → The tulip → Replace project**. Two rows are already laid. You need 32 more tiles and have 31. The placement sheet and row confirmation are unavailable.
 2. Try **Save** now. Look for `mosaique-8x6-02-prep.json` in your downloads. Keep it as a draft.
@@ -19,6 +21,18 @@ Switch between **English** and **Français** in the page or an open dialog. You 
 7. For this example, choose **Confirm rows**. Check that the last row selected is 3 and the sequence is `AABBBAAA`. **Deduct and confirm** takes 5 A and 3 B from the pots. You should have 15 A, 0 B and 9 C left. Row 4 reads `AAACCACA`. Use **Undo** to reverse the step.
 
 With real tiles, compare the letters with what you have actually laid before deducting anything. Check the colours in your own light. Paper and screens can make two finishes look alike.
+
+## Why can’t I fill 28 cells with 28 tiles?
+
+[Open the owl](https://pliquartz.github.io/fond-de-boite/#en/hibou) in a new tab or choose **Examples → The owl → Replace project**. The first row is in place. You have four rows of seven cells to fill and 28 tiles left. Only one tile is amber. Can you keep it for the eye on the left?
+
+1. Choose **Letters**. Both eyes have a black dot. Each one needs a C, but pot C only has one tile.
+2. Select the eye on the right, row 3, column 5. Choose **Release cell**. Row 3 now reads `ABCBABA`. The left eye stays amber and the other turns cream.
+3. Compare **Design** and **Letters**. The blue tile already laid in the middle of row 1 stays put. **Undo** restores both reservations. Try releasing the other eye.
+
+To simulate placing the tiles, choose **Confirm rows**, select row 3 and expand the second row in the preview. **Deduct and confirm** leaves 8 A and 6 B. If both eyes must stay amber, keep both reservations and wait until you have a second C.
+
+After choosing an example, copy the address to open the fresh pattern in another tab. The link follows **Undo** and **Redo**. It never contains your edits or imported files. To share your own version, save a JSON project.
 
 ## Bring your own design
 

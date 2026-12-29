@@ -52,6 +52,20 @@ const Motifs = (function(B) {
     ]);
     return B.pin(B.record(model, "AABAABAA\nAABBBBAA"),18,"B");
   }
-  return {agrumes,tulipe};
+  function hibou() {
+    const model=grid("Hibou",[
+      "ABAAABA",
+      "ABBBBBA",
+      "ABCBCBA",
+      "ABBABBA",
+      "AABABAA"
+    ],[
+      ["Crème","#FCECC6",13],["Nuit","#162A4A",14],["Ambre","#FFAF17",1]
+    ]);
+    // L'ouvrage a un carré bleu de plus que le modèle au premier rang.
+    const debut=B.record(model,"ABABABA");
+    return B.pin(B.pin(debut,16,"C"),18,"C");
+  }
+  return {agrumes,tulipe,hibou};
 })(typeof module!=="undefined"?require("./calcul.js"):Boite);
 if(typeof module!=="undefined") module.exports=Motifs;

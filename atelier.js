@@ -3,7 +3,10 @@
 (() => {
   const B=Boite, $=id=>document.getElementById(id);
   const L=Langues;
-  const readLanguage=()=>location.hash==="#en"?"en":"fr";
+  // L’adresse choisit un exemple à l’ouverture seulement. Changer le fragment
+  // en cours de travail ne doit jamais remplacer un projet ni ses quantités.
+  let exampleId=/^#(?:(?:en|fr)\/)?(hibou|tulipe)$/.exec(location.hash)?.[1]||"agrumes";
+  const readLanguage=()=>/^#en(?:\/(?:hibou|tulipe))?$/.test(location.hash)?"en":"fr";
   let lang=readLanguage();
   const t=(key,...values)=>L.text(lang,key,...values);
   const m=(key,...values)=>()=>t(key,...values);
@@ -106,7 +109,7 @@
   const modeHint={motif:"motif",codes:"codes",model:"modelTitle"};
   // Le premier exemple accompagne le choix de langue jusqu’au début du travail.
   let welcome=true;
-  let p=L.example(lang,"agrumes"),r=B.solve(p),saved=true,mode="motif",cursor=0,editing=null;
+  let p=L.example(lang,exampleId),r=B.solve(p),saved=true,mode="motif",cursor=p.laid.length*p.w,editing=null;
   let undo=[],redo=[], focusTarget, cleanup, submit, messageTimer;
   let baseline=point(p,r,"opening");
   const dialog=$("dialog"), body=$("dialog-body");
@@ -194,17 +197,28 @@
     popup(title,m("ok"),null,{single:true});
     body.append(el("p","",message),explanation(m("noChange")));
   };
+  // Un lien reproduit le modèle vierge. Les titres, les noms des pots,
+  // les quantités et les fichiers ouverts ne participent jamais à l’adresse.
+  function syncAddress() {
+    const sample=exampleId==="hibou"||exampleId==="tulipe";
+    const fragment=sample?"#"+(lang==="en"?"en/":"")+exampleId:"#"+lang;
+    if(location.hash===fragment||(!location.hash&&fragment==="#fr")) return;
+    try { history.replaceState(null,"",fragment); }
+    catch { location.hash=fragment; }
+  }
   function snapshot(){
     welcome=false;
-    return {p,saved,mode,cursor,baseline};
+    return {p,saved,mode,cursor,baseline,exampleId};
   }
-  function commit(next,{replacing=false,known=false}={}) {
+  function commit(next,{replacing=false,known=false,source=null}={}) {
     const result=B.remember(next);
     undo.push(snapshot());
     if(undo.length>60) undo.shift();
     editing=null;redo=[];
     p=next;r=result;saved=known;
     if(replacing){
+      exampleId=source;
+      syncAddress();
       cursor=p.laid.length===p.h?0:p.laid.length*p.w;mode="motif";
       baseline=point(p,r,"opening");
     } else if(!baseline) baseline=point(p,r,"possible");
@@ -229,8 +243,9 @@
   function travel(src,dest) {
     if(!src.length) return;
     dest.push(snapshot());
-    ({p,saved,mode,cursor,baseline}=src.pop());
+    ({p,saved,mode,cursor,baseline,exampleId}=src.pop());
     r=B.solve(p);editing=null;
+    syncAddress();
     render();
     toast(t("history",p.title,progress()));
   }
@@ -285,11 +300,26 @@
       cells[i].scrollIntoView({block:"nearest",inline:"nearest"});
     }
   }
+  // Pour un seul pot en défaut, le détail tient au-dessus de la grille.
+  // Avec plusieurs, le bilan près des quantités détaille chaque manque.
+  function reservationIssue(calc) {
+    if(calc.blocked.length!==1) return t("potsShort",calc.blocked.map(pot=>pot.code).join(", "));
+    const c=calc.byCode[calc.blocked[0].code];
+    return t("potShort",c.code,pieces(c.count),count(c.pinned,"reservation"));
+  }
+  // Un pot peut manquer de deux pièces alors qu’il n’en manque qu’une
+  // au total. Montrer le stock et la réservation sans additionner les manques.
+  function stockIssue(calc) {
+    if(!calc.blocked.length) return t("gap",pieces(calc.gap));
+    const detail=reservationIssue(calc);
+    if(!calc.gap) return detail;
+    return t("stockFor",calc.total,count(calc.open,"cell"))+" "+detail;
+  }
   function renderGrid() {
     const grid=$("grid"), model=mode==="model", missing=!r.ok&&!model;
     if(grid.getAttribute("aria-colcount")!==String(p.w)||grid.getAttribute("aria-rowcount")!==String(p.h)) buildGrid();
     grid.dataset.mode=mode;
-    grid.setAttribute("aria-describedby",model?"ribbon grid-tip":"grid-tip");
+    grid.setAttribute("aria-describedby",model||missing?"ribbon grid-tip":"grid-tip");
     if(mode!=="codes") zoom=false;
     $("magnify").hidden=mode!=="codes";
     $("magnify").textContent=zoom?t("fit"):t("zoom");
@@ -315,11 +345,12 @@
     const note=$("ribbon");
     note.hidden=!model&&!missing&&!p.estimated;
     note.className=missing?"warning":"info";
-    const reason=r.reason==="number"?t("invalid"):r.gap?t("gap",pieces(r.gap)):t("blocked");
+    let reason="";
+    if(missing) reason=r.reason==="number"?t("invalid"):stockIssue(r);
     note.textContent=model?t("reduced"):missing?t("faded",reason):t("estimated");
     const comments=[];
     if(!model&&p.laid.length) comments.push(p.laid.length===p.h?t("allLaid"):p.laid.length===1?t("firstLaid"):t("rowsLaid",p.laid.length));
-    if(!model&&/[^.]/.test(p.pins)) comments.push(t("blackDot"));
+    if(!model&&/[^.]/.test(p.pins)) comments.push(t(missing&&r.blocked?.length?"revisePin":"blackDot"));
     $("grid-tip").textContent=zoom?t("scroll"):comments.join(" ")||t("gridHint");
   }
   document.querySelectorAll("button[data-mode]").forEach(a=>a.onclick=()=>{
@@ -804,17 +835,17 @@
     if(!saved) msg.append(el("p","",m("pendingChanges")));
     return msg;
   }
-  function offer(candidate,example=null) {
+  function offer(candidate,example=null,id=null) {
     // Les exemples peuvent changer de langue jusqu’à leur adoption. Un projet
     // choisi dans un fichier conserve toujours ses propres textes.
     const project=example||(()=>candidate);
     const label=()=>project().title;
     const displayName=code=>()=>project().palette.find(c=>c.code===code).name;
     const canvas=el("canvas","preview"), calc=preview(candidate,canvas,label);
-    const status=()=>calc.reason==="number"?t("missingCount"):calc.gap?t("gap",pieces(calc.gap)):
-      calc.blocked?.length?t("blocked"):candidate.estimated?t("confirmCounts"):t("remaining",pieces(calc.open));
+    const status=()=>calc.reason==="number"?t("missingCount"):!calc.ok?stockIssue(calc):
+      candidate.estimated?t("confirmCounts"):t("remaining",pieces(calc.open));
     popup(example?m("loadExample"):m("openProject"),m("replace"),()=>{
-      commit(project(),{known:true,replacing:true});
+      commit(project(),{known:true,replacing:true,source:id});
     },{cls:"open-project"});
     const top=el("div","file-card"), info=el("div");
     info.append(heading(label),el("p","muted",()=>dimensions(candidate)));
@@ -850,10 +881,10 @@
   $("examples").onclick=()=>{
     popup(m("chooseExample"));
     const list=el("div","examples");
-    for(const [id,info] of [["agrumes","fruitChoice"],["tulipe","tulipChoice"]]){
+    for(const [id,info] of [["agrumes","fruitChoice"],["tulipe","tulipChoice"],["hibou","owlChoice"]]){
       const versions={};
       const sample=()=>versions[lang]??=L.example(lang,id);
-      const a=button("","sample",()=>offer(sample(),sample)), canvas=el("canvas"), block=el("span");
+      const a=button("","sample",()=>offer(sample(),sample,id)), canvas=el("canvas"), block=el("span");
       const title=()=>sample().title;
       preview(sample(),canvas,title);
       block.append(el("strong","",title),el("small","",m(info)));
@@ -1015,7 +1046,7 @@
     switchLabels();
     staticNodes.forEach(translate);
     if(welcome){
-      p=L.example(lang,"agrumes");
+      p=L.example(lang,exampleId);
       r=B.solve(p);
       baseline=point(p,r,"opening");
     }
@@ -1032,13 +1063,14 @@
     };
     a.onclick=()=>{
       const next=lang==="en"?"fr":"en";
-      const fragment="#"+next;
-      try { history.replaceState(null,"",fragment); }
-      catch { location.hash=fragment; }
       setLanguage(next);
+      syncAddress();
     };
   }
-  window.addEventListener("hashchange",()=>setLanguage(readLanguage()));
+  window.addEventListener("hashchange",()=>{
+    setLanguage(readLanguage());
+    syncAddress();
+  });
   switchLabels();
   for(const a of document.querySelectorAll("[data-icon]")) a.prepend(icon(a.dataset.icon));
   for(const a of document.querySelectorAll("[data-after]")) a.append(icon(a.dataset.after));

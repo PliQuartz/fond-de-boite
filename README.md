@@ -1,6 +1,6 @@
 # Fond de boîte
 
-[**ZIP 1.1.0**](https://github.com/PliQuartz/fond-de-boite/releases/download/v1.1.0/fond-de-boite-1.1.0.zip) · [**Atelier en français**](https://pliquartz.github.io/fond-de-boite/) · [**Open in English**](https://pliquartz.github.io/fond-de-boite/#en) · [English quick start](#finish-the-tulip) · [Full English guide](README.en.md)
+[**ZIP 1.2.0**](https://github.com/PliQuartz/fond-de-boite/releases/download/v1.2.0/fond-de-boite-1.2.0.zip) · [**Atelier en français**](https://pliquartz.github.io/fond-de-boite/) · [**Open in English**](https://pliquartz.github.io/fond-de-boite/#en) · [English quick start](#finish-the-tulip) · [Full English guide](README.en.md)
 
 **Terminez une mosaïque avec les pièces qui vous restent.** Le haut est déjà collé et le rouge vient à manquer ? Entrez vos quantités. L’atelier adapte les cases libres, garde les réservations et indique où corriger la feuille.
 
@@ -15,6 +15,8 @@ Extrayez le dossier entier puis ouvrez [index.html](index.html) avec JavaScript 
 **English** et **Français** changent la langue sur place, même dans une fenêtre de confirmation. Les quantités, réservations, rangs, annulations et saisies restent en place. L’écran de départ et la liste des exemples proposent des noms dans la langue choisie. Une fois un projet choisi, ses propres textes restent tels quels. Les fichiers ouverts avec **Ouvrir** conservent toujours leurs noms de pots et leur titre.
 
 ### Il manque une pièce
+
+[Ouvrir la tulipe](https://pliquartz.github.io/fond-de-boite/#tulipe) dans un nouvel onglet ou suivre la première étape hors ligne.
 
 1. Dans **Exemples**, choisissez **La tulipe** et confirmez le remplacement. Les deux premiers rangs sont déjà collés. La case du rang 3, colonne 3, est réservée en B.
 2. Il reste 32 cases et 31 pièces. La feuille et la validation sont bloquées. Vous pouvez déjà **Enregistrer** le brouillon.
@@ -32,6 +34,18 @@ Extrayez le dossier entier puis ouvrez [index.html](index.html) avec JavaScript 
 - **Choisir une case** permet de réserver une teinte à une position précise. Vous pouvez aussi cliquer sur la grille ou vous y déplacer avec les flèches et Entrée. Le coin supérieur gauche est au rang 1, colonne 1. Le point noir indique une réservation. Un manque pour cette couleur bloque la pose même si le total suffit.
 - **Lettres** puis **Agrandir** facilite la lecture des petits carrés. **Modèle** ignore le stock. Pour coller, suivez les lettres de la **Feuille de pose**, rang après rang. Après avoir collé les pièces prévues, ouvrez **Valider la pose**. Comparez les lettres avec le rang réellement posé avant de le déduire des pots. Si vous validez plusieurs rangs, dépliez les suivants pour les contrôler.
 - Si la répartition change, le lien sous les pots liste les cases libres modifiées depuis le plan d’ouverture ou le premier plan calculable. Chaque changement donne un rang, une colonne et les deux couleurs. Après avoir refait votre feuille, vous pouvez prendre le nouveau plan comme repère.
+
+### Les 28 pièces sont là. Pourquoi la pose est-elle bloquée ?
+
+[Ouvrir le hibou](https://pliquartz.github.io/fond-de-boite/#hibou) dans un nouvel onglet ou choisir **Exemples → Hibou → Remplacer le projet**. Le haut est déjà collé. Il reste quatre rangs de sept cases et 28 pièces en pot. Une seule est ambre. Comment la garder pour l’œil de gauche, sans rien ajouter ?
+
+1. Passez à **Lettres**. Les deux points noirs du rang 3 réservent C pour les deux yeux. Le pot C ne contient qu’une pièce.
+2. Choisissez l’œil de droite, au rang 3, colonne 5, puis **Libérer la case**. Le rang devient `ABCBABA`. L’œil de gauche reste ambre. L’autre passe au crème.
+3. Comparez **Modèle** et **Lettres**. Au premier rang, le carré bleu déjà collé au centre reste en place. **Annuler** remet les deux réservations. Essayez alors de libérer l’autre œil.
+
+Pour simuler la pose, choisissez **Valider la pose**, sélectionnez le rang 3 et dépliez le deuxième rang proposé. Après **Déduire et valider**, il reste 8 A et 6 B. Si les deux yeux doivent rester ambre, gardez les deux réservations et attendez une deuxième pièce C.
+
+Quand vous choisissez un exemple, son adresse ouvre le modèle vierge dans un nouvel onglet. Le lien suit aussi **Annuler** et **Rétablir**. Il ne contient ni vos modifications ni les fichiers importés. Pour transmettre votre propre variante, enregistrez le projet JSON.
 
 ### Essai distinct avec une image fournie
 

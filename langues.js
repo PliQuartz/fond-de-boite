@@ -76,6 +76,9 @@ const Langues = (function(B,M) {
     pending: ["à attribuer","unassigned"],
     invalid: ["Quantité à corriger","Check tile count"],
     gap: ["Il manque {0}","Short by {0}"],
+    potsShort: ["Réservations en trop dans les pots {0}","Too many reservations for pots {0}"],
+    potShort: ["Pot {0} · {1} pour {2}","Pot {0} · {1} for {2}"],
+    revisePin: ["Choisissez une case à point noir pour changer sa réservation.","Select a cell with a black dot to change its reservation."],
     blocked: ["Réservation impossible","Not enough tiles for a reservation"],
     reduced: ["Le modèle ignore le stock. Pour coller, suivez la feuille de pose.","Design ignores tile counts. Check the placement sheet before gluing."],
     faded: ["{0} · cases pâles en attente","{0} · faded cells are pending"],
@@ -205,6 +208,7 @@ const Langues = (function(B,M) {
     reservations: ["{0} réservations","{0} reservations"],
     chooseExample: ["Choisir un exemple","Choose an example"],
     fruitChoice: ["Un motif complet pour explorer les pots et la feuille.","A complete pattern to explore the tile pots and placement sheet."],
+    owlChoice: ["Une seule pièce ambre. Comment la garder pour l’œil de gauche ?","One amber tile. Can you keep it for the eye on the left?"],
     tulipChoice: ["Deux rangs collés, une case réservée et une pièce à trouver.","Two rows laid, one reserved cell and one missing tile."],
 
     // Images, fichiers et impression
@@ -357,7 +361,8 @@ const Langues = (function(B,M) {
   // propositions issues d'une image. Ne jamais appeler ceci sur un import.
   const examples={
     agrumes:["Clementines","Pine","Jade","Sprout","Honey","Tangerine","Ember","Cream"],
-    tulipe:["The tulip","Sand","Poppy","Leaf"]
+    tulipe:["The tulip","Sand","Poppy","Leaf"],
+    hibou:["The owl","Cream","Midnight","Amber"]
   };
   function example(lang,id) {
     const p=M[id]();
