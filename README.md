@@ -1,16 +1,18 @@
 # Fond de boîte
 
-[**Essayer dans le navigateur**](https://pliquartz.github.io/fond-de-boite/) · [**ZIP hors ligne · 1.0.0**](https://github.com/PliQuartz/fond-de-boite/releases/download/v1.0.0/fond-de-boite-1.0.0.zip) · [**English quick start**](#finish-the-tulip)
+[**ZIP 1.1.0**](https://github.com/PliQuartz/fond-de-boite/releases/download/v1.1.0/fond-de-boite-1.1.0.zip) · [**Atelier en français**](https://pliquartz.github.io/fond-de-boite/) · [**Open in English**](https://pliquartz.github.io/fond-de-boite/#en) · [English quick start](#finish-the-tulip) · [Full English guide](README.en.md)
 
 **Terminez une mosaïque avec les pièces qui vous restent.** Le haut est déjà collé et le rouge vient à manquer ? Entrez vos quantités. L’atelier adapte les cases libres, garde les réservations et indique où corriger la feuille.
 
-*Plan a mosaic with the tiles you have left. Keep the rows you’ve already laid and mark any tiles that must stay in place. The controls are in French.*
+*Plan a mosaic with the tiles you have left. Keep the rows you’ve already laid and mark any tiles that must stay in place. Choose **English** in the workshop or open the page with `#en`.*
 
 ![La tulipe. Deux rangs collés, 31 pièces pour 32 cases. Passer C de 8 à 9 permet de reprendre avec AABBBAAA. Le point indique le B réservé en colonne 3.](exemples/reprise.png)
 
 ## Démarrer
 
-Ouvrez [l’atelier](https://pliquartz.github.io/fond-de-boite/) ou extrayez le ZIP en entier puis ouvrez [index.html](index.html) avec JavaScript activé. L’atelier fonctionne hors ligne, sans installation ni compte. Les clémentines sont un exemple modifiable.
+Extrayez le dossier entier puis ouvrez [index.html](index.html) avec JavaScript activé. L’atelier démarre en français et fonctionne hors ligne, sans installation ni compte. Les clémentines sont un exemple modifiable.
+
+**English** et **Français** changent la langue sur place, même dans une fenêtre de confirmation. Les quantités, réservations, rangs, annulations et saisies restent en place. L’écran de départ et la liste des exemples proposent des noms dans la langue choisie. Une fois un projet choisi, ses propres textes restent tels quels. Les fichiers ouverts avec **Ouvrir** conservent toujours leurs noms de pots et leur titre.
 
 ### Il manque une pièce
 
@@ -28,7 +30,7 @@ Ouvrez [l’atelier](https://pliquartz.github.io/fond-de-boite/) ou extrayez le 
 - Pendant la saisie d’un pot, le motif donne un aperçu à chaque chiffre. Remettre le même nombre dans la même saisie conserve le plan. **Échap** rétablit le contenu initial du champ. **Entrée**, **Tab** ou un clic ailleurs terminent cette saisie. Une nouvelle quantité devient alors le point de départ de la suivante.
 - **Rangs déjà collés** permet d’inscrire une pose commencée ailleurs. Faites-le avant toute validation. Entrez les rangs complets du haut, de gauche à droite, une ligne par rang. Les boutons des pots permettent de le faire sans taper. Ces pièces ont déjà quitté les pots. **Cette opération laisse les quantités inchangées.**
 - **Choisir une case** permet de réserver une teinte à une position précise. Vous pouvez aussi cliquer sur la grille ou vous y déplacer avec les flèches et Entrée. Le coin supérieur gauche est au rang 1, colonne 1. Le point noir indique une réservation. Un manque pour cette couleur bloque la pose même si le total suffit.
-- **Lettres** puis **Agrandir** facilite la lecture des petits carrés. **Modèle** montre l’image réduite avant adaptation. Pour la pose, suivez les lettres du plan, rang après rang. Après avoir collé les pièces prévues, ouvrez **Valider la pose**. Comparez les lettres avec le rang réellement posé avant de le déduire des pots. Si vous validez plusieurs rangs, dépliez les suivants pour les contrôler.
+- **Lettres** puis **Agrandir** facilite la lecture des petits carrés. **Modèle** ignore le stock. Pour coller, suivez les lettres de la **Feuille de pose**, rang après rang. Après avoir collé les pièces prévues, ouvrez **Valider la pose**. Comparez les lettres avec le rang réellement posé avant de le déduire des pots. Si vous validez plusieurs rangs, dépliez les suivants pour les contrôler.
 - Si la répartition change, le lien sous les pots liste les cases libres modifiées depuis le plan d’ouverture ou le premier plan calculable. Chaque changement donne un rang, une colonne et les deux couleurs. Après avoir refait votre feuille, vous pouvez prendre le nouveau plan comme repère.
 
 ### Essai distinct avec une image fournie
@@ -42,9 +44,21 @@ Ouvrez [l’atelier](https://pliquartz.github.io/fond-de-boite/) ou extrayez le 
 
 ## Garder le projet
 
-**Enregistrer** demande le téléchargement d’un **JSON modifiable**. Vérifiez sa présence avant de confirmer que vous avez la copie, puis rouvrez-la avec **Ouvrir**. Gardez un fichier distinct avant une étape importante. Deux noms suggérés peuvent être identiques, choisissez un autre nom pour préserver une ancienne copie. Le SVG sert à la pose et ne se recharge pas comme projet.
+**Enregistrer** demande le téléchargement d’un **JSON modifiable**. Vérifiez sa présence dans les téléchargements avant de choisir **J’ai ma copie**. Si le fichier manque, choisissez **Plus tard** et gardez la fenêtre ouverte. **Ouvrir** recharge le JSON, y compris les fichiers de l’édition 1.0.0. Le SVG sert uniquement à la pose.
+
+| Sur la tulipe | Nom proposé |
+| --- | --- |
+| C vaut 8, feuille indisponible | `mosaique-8x6-02-prep.json` |
+| C vaut 9, feuille imprimable | `mosaique-8x6-02-plan.json` |
+| Après la pose du rang 3 | `mosaique-8x6-03-plan.json` |
+
+Le nombre après la taille correspond aux rangs déjà collés. **prep** indique un brouillon, y compris un stock estimé. **plan** indique une feuille disponible. Ces suffixes sont les mêmes dans les deux langues. Deux projets de même taille au même stade peuvent encore avoir le même nom. Le navigateur peut aussi le modifier. Renommez une copie pour garder les deux.
 
 **Avant de remplacer**, vérifiez les noms des pots, le prochain rang et les réservations. Par exemple, deux pièces ivoire de finitions différentes peuvent avoir la même couleur à l’écran. Distinguez-les par leur lettre et leur nom. Dépliez les rangs collés ou les autres réservations pour retrouver une position. **Annuler** garde l’ouvrage ouvert.
+
+Si deux brouillons portent le même nom, comparez les **Lettres mémorisées** avant de choisir. Par exemple, au rang 2, `CBA` et `CCA` désignent deux variantes, même si les couleurs semblent identiques. Le premier rang non collé apparaît directement quand le fichier garde un ancien calcul. Dépliez les suivants avec **Tab** puis **Entrée**. **Échap** ferme l’aperçu sans remplacer le projet.
+
+Ces lettres peuvent changer, notamment si une réservation est plus récente. Confirmez ou corrigez les quantités. Vérifiez ensuite la **Feuille de pose** avant de coller.
 
 Un projet incohérent ou contenant deux fois le même champ dans un même objet JSON est refusé. L’atelier indique la ligne du doublon. Gardez votre travail en cours et choisissez une autre copie du fichier.
 
@@ -62,21 +76,21 @@ Aucune sauvegarde automatique. Le navigateur peut prévenir avant la fermeture, 
 
 ## Finish the tulip
 
-Two rows are already glued down. You have 31 tiles for 32 spaces. You find one more green tile.
+Two rows are already laid. You have 31 tiles for 32 cells and find one more green tile.
 
-1. [Open the workshop](https://pliquartz.github.io/fond-de-boite/) in a fresh tab. For offline use, extract the [ZIP](https://github.com/PliQuartz/fond-de-boite/releases/download/v1.0.0/fond-de-boite-1.0.0.zip) and open `index.html`. Choose **Exemples → La tulipe → Remplacer le projet**. The layout is unavailable until you have enough tiles.
-2. Find **Dans les pots**. On a small screen, tap **Voir les pots**. In the **En pot** column, change **C · Feuille** from 8 to 9. **Stock exact** means you have just enough.
-3. Choose **Lettres**. Read row 3 from left to right. Expect `AABBBAAA`. The reserved B in column 3 is one of the three red tiles. Check the actual colours before gluing.
-4. Choose **Feuille de pose → Télécharger le SVG** for the layout. To resume later, select **Enregistrer**, check that the JSON file downloaded, then choose **J’ai ma copie**. Give each copy a distinct name. Choose **Ouvrir** to reopen the JSON. Saving is manual.
-5. In this example, try **Valider la pose → Déduire et valider** for row 3. Expect 15 A, 0 B and 9 C left. For real work, check the row you actually laid before deducting the tiles.
+1. Open [the workshop in English](https://pliquartz.github.io/fond-de-boite/#en) in a fresh tab. If you opened `index.html` with a double click, choose **English**. Go to **Examples → The tulip → Replace project**.
+2. Under **Tile pots**, change **C · Leaf** from 8 to 9 in the **In pot** column. Use **Go to pots** on a small screen. Look for **Just enough tiles**.
+3. Choose **Letters**. Row 3 reads `AABBBAAA`. The dot in column 3 marks one reserved B. It counts towards the three red tiles.
+4. Choose **Placement sheet → Download SVG**. For an editable copy, use **Save**. Check for `mosaique-8x6-02-plan.json` in your downloads before choosing **I have my copy**. The earlier draft ends in `-prep.json`. Use **Open** to resume.
+5. In the example, choose **Confirm rows → Deduct and confirm** for row 3. Expect 15 A, 0 B and 9 C left. With real tiles, only deduct rows you have already laid.
 
-The grid allows 2 to 36 cells per side and 2 to 10 colours. Only consecutive rows from the top can be marked complete. Treat downloaded files as private. The layout may reveal the original design.
+[English guide with the sailboat, keyboard controls and limits](README.en.md)
 
 ## Signaler un écart · Report a mismatch
 
 [Ouvrir un ticket](https://github.com/PliQuartz/fond-de-boite/issues) avec la version, le navigateur et le résultat sur **La tulipe**. Par exemple, « C de 8 à 9 · **Lettres** · rang 3 attendu `AABBBAAA` · obtenu ___ ». Gardez vos photos, captures et fichiers privés.
 
-[Report a problem](https://github.com/PliQuartz/fond-de-boite/issues) using **La tulipe**. Include the version, browser and “C from 8 to 9 · **Lettres** · row 3 expected `AABBBAAA` · observed ___”. Keep photos, screenshots and files private.
+[Report a problem](https://github.com/PliQuartz/fond-de-boite/issues) using **The tulip**. Include the version, browser and “C from 8 to 9 · **Letters** · row 3 expected `AABBBAAA` · observed ___”. Keep photos, screenshots and files private.
 
 Pour proposer une correction, ajoutez un test minimal sur une grille fictive. Suivez les [commandes de vérification](METHODE.md#refaire-les-contrôles) puis contrôlez les rangs, le SVG et la réouverture. If you contribute a fix, include a small synthetic example and check the exported layout after reopening it.
 

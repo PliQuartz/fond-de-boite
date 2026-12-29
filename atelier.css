@@ -210,7 +210,7 @@ dialog {
 }
 dialog::backdrop { background:#10221d80;backdrop-filter:blur(2px) }
 .modal-head { margin-bottom:16px }
-.modal-head .round { margin:-4px -4px -4px 0 }
+.modal-head .round { margin:-4px 0 }
 #dialog-body { display:flex;flex-direction:column;gap:13px;min-width:0 }
 #dialog-body p { overflow-wrap:anywhere }
 #dialog-body h3+p { margin-top:-7px }
@@ -424,6 +424,24 @@ h1.long { font-size:clamp(1.4rem,2.45vw,2.15rem);letter-spacing:-.02em }
 .file-card .muted { margin:4px 0 }
 .file-status { font-size:.89rem;color:var(--strong);font-weight:600 }
 .file-status.warning { display:inline-block;border-radius:5px;padding:2px 7px;color:#7d320d }
+.draft-card {
+  min-width:0;padding:11px 13px;border-radius:10px;
+  background:#fff5e2;color:#703312;border:1px solid #efd6ac
+}
+.draft-card:focus-visible { outline:3px solid #0d69b3;outline-offset:2px }
+.draft-card h3 { font-size:.98rem }
+.open-project .draft-card #draft-notice,.draft-card .pin-alert {
+  font-size:.89rem;line-height:1.35;margin:4px 0 7px
+}
+.draft-card .pin-alert { font-weight:600 }
+.draft-row {
+  display:flex;justify-content:space-between;align-items:baseline;gap:2px 9px;
+  min-width:0;flex-wrap:wrap;font-size:.88rem;padding:3px 0
+}
+.draft-row+.draft-row { border-top:1px solid #edd8b3 }
+.draft-row code { font:650 1rem/1.32 Consolas,monospace;letter-spacing:.08em;overflow-wrap:anywhere }
+.draft-card .reading-list { grid-template-columns:minmax(0,1fr);gap:1px }
+.draft-card .more-items summary { padding-bottom:3px }
 .reading { min-width:0 }
 .row-preview,.pin-preview { display:flex;gap:12px;align-items:center;font-size:.91rem }
 .row-preview {
@@ -467,4 +485,44 @@ h1.long { font-size:clamp(1.4rem,2.45vw,2.15rem);letter-spacing:-.02em }
   .file-card .preview { max-height:89px }
   .file-card:has(details[open]) { grid-template-columns:1fr }
   .file-card:has(details[open]) .preview { display:none }
+}
+
+/* Le choix de langue reste visible, même dans une confirmation. */
+.language { color:var(--green);font-size:.89rem;gap:6px }
+.language svg { width:17px;height:17px }
+.modal-head { gap:8px;align-items:center }
+#dialog-title { min-width:0;margin-right:auto;overflow-wrap:anywhere }
+#dialog-language { font-size:.82rem;min-height:36px;flex:none;padding-inline:6px }
+#dialog-language svg { width:16px;height:16px }
+.file-kind { font-size:.92rem;color:var(--strong);margin-top:2px }
+.file-kind+.filename { margin-top:-7px;color:var(--ink);overflow-wrap:anywhere }
+@media(max-width:690px) {
+  nav .language { font-size:.82rem }
+  nav button { padding-inline:6px }
+  #open svg,#save svg { display:none }
+}
+@media(max-width:565px) {
+  .bar { position:relative;display:block;padding:13px 0 9px }
+  .identity { min-height:34px;margin-bottom:7px }
+  .language { font-size:.84rem }
+  #language { position:absolute;top:10px;right:0 }
+  nav { justify-content:space-between;gap:6px }
+  nav #help,nav #open,nav #save {
+    flex:1 1 auto;min-height:38px;font-size:.86rem;gap:6px;width:auto;padding-inline:7px
+  }
+  nav #open svg,nav #save svg,nav #help svg { display:block;width:16px;height:16px }
+  nav #help,nav #open { background:var(--paper) }
+  .modal-head { gap:4px }
+  #dialog-title { font-size:1.4rem }
+}
+@media(max-width:465px) {
+  #dialog-language svg { display:none }
+  #dialog-title { font-size:1.24rem }
+  #dialog-language { font-size:.8rem;padding-inline:3px }
+  .filename { font-size:.82rem }
+  #dialog-actions button { white-space:normal;min-width:0;overflow-wrap:anywhere }
+}
+@media(max-width:360px) {
+  nav #help,nav #open,nav #save { font-size:.8rem;padding-inline:4px }
+  #language { gap:4px }
 }

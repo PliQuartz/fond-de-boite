@@ -2,7 +2,43 @@
 
 (() => {
   const B=Boite, $=id=>document.getElementById(id);
+  const L=Langues;
+  const readLanguage=()=>location.hash==="#en"?"en":"fr";
+  let lang=readLanguage();
+  const t=(key,...values)=>L.text(lang,key,...values);
+  const m=(key,...values)=>()=>t(key,...values);
+  const count=(n,one,many=one+"s")=>t(n===1?one:many,n);
+  class EntryError extends Error {
+    constructor(key){super(t(key));this.key=key;}
+  }
+  const diagnostic=error=>error instanceof EntryError?m(error.key):()=>L.diagnostic(lang,error.message);
+
+  // Seuls les messages liés explicitement sont traduits. Les champs, les noms
+  // et les sélections restent en place, y compris dans un dialogue ouvert.
+  const bindings=new WeakMap();
+  function write(node,attr,value) {
+    if(attr) node.setAttribute(attr,value);
+    else {
+      let slot=Array.from(node.childNodes).find(n=>n.nodeType===Node.TEXT_NODE);
+      if(!slot){slot=document.createTextNode("");node.append(slot);}
+      slot.data=value;
+    }
+  }
+  function put(node,value,attr=""){
+    if(typeof value==="function"){
+      if(!bindings.has(node)) bindings.set(node,new Map());
+      bindings.get(node).set(attr,value);
+      write(node,attr,value());
+    }else{
+      bindings.get(node)?.delete(attr);
+      write(node,attr,value);
+    }
+  }
+  function translate(node) {
+    bindings.get(node)?.forEach((read,attr)=>write(node,attr,read()));
+  }
   const paths={
+    globe:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20Z",
     help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4 2.83c-1 .45-1 1.17-1 1.67M12 17h.02",
     open:"M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M5 10h16a1 1 0 0 1 1 1l-2 8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z",
     save:"M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4",
@@ -33,7 +69,8 @@
   function el(tag,cls="",content) {
     const a=document.createElement(tag);
     if(cls) a.className=cls;
-    if(content!==undefined) a.textContent=content;
+    if(typeof content==="function") put(a,content);
+    else if(content!==undefined) a.textContent=content;
     return a;
   }
   function button(text,cls,fn) {
@@ -49,26 +86,29 @@
   function choice(id,from,to,now,label=n=>n) {
     const select=el("select");
     select.id=id;
-    for(let i=from;i<=to;i++) select.add(new Option(label(i),String(i),false,i===now));
+    for(let i=from;i<=to;i++){
+      const option=el("option","",label(i));option.value=String(i);
+      select.add(option);option.selected=i===now;
+    }
     return select;
   }
   const field=(title,input)=>{
     const label=el("label","field",title);
     label.append(input);return label;
   };
-  const number=(n,sing,plural=sing+"s")=>`${n} ${n===1?sing:plural}`;
-  const pieces=n=>number(n,"pièce");
-  const dimensions=p=>`${p.w} × ${p.h} cases`;
+  const pieces=n=>count(n,"tile");
+  const dimensions=p=>t("dimensions",p.w,p.h);
+  const progress=()=>t("progress",p.laid.length,p.h);
   const explanation=s=>el("p","muted",s);
   const heading=(label,cls="")=>el("h3",cls,label);
   const rowOf=i=>1+Math.floor(i/p.w), colOf=i=>1+i%p.w;
-  const position=i=>`Rang ${rowOf(i)} · colonne ${colOf(i)}`;
-  const modeHint={motif:"Motif",codes:"Lettres",model:"Modèle avant répartition"};
-  const needed=(n,word="case")=>number(n,word);
-  const first=Motifs.agrumes();
-  let p=first, r=B.solve(p), saved=true, mode="motif", cursor=0, editing=null;
+  const position=i=>t("position",rowOf(i),colOf(i));
+  const modeHint={motif:"motif",codes:"codes",model:"modelTitle"};
+  // Le premier exemple accompagne le choix de langue jusqu’au début du travail.
+  let welcome=true;
+  let p=L.example(lang,"agrumes"),r=B.solve(p),saved=true,mode="motif",cursor=0,editing=null;
   let undo=[],redo=[], focusTarget, cleanup, submit, messageTimer;
-  let baseline=point(p,r,"le plan d’ouverture");
+  let baseline=point(p,r,"opening");
   const dialog=$("dialog"), body=$("dialog-body");
   let modalEdit=false, askDiscard=false, zoom=false;
   function toast(text) {
@@ -84,7 +124,7 @@
   document.addEventListener("pointerdown",clearToast,true);
   document.addEventListener("keydown",clearToast,true);
   function showError(message) {
-    $("error").textContent=message;
+    put($("error"),message);
     $("error").hidden=!message;
     if(message) $("error").scrollIntoView({block:"nearest"});
   }
@@ -97,6 +137,7 @@
     else if(focusTarget!==document.body) $("locate").focus({preventScroll:true});
   }
   function popup(title,ok="",action=null,opts={}) {
+    if(!opts.help) welcome=false;
     if(!dialog.open) focusTarget=document.activeElement;
     if(cleanup) cleanup();
     cleanup=opts.cleanup;
@@ -104,10 +145,10 @@
     dialog.removeAttribute("closedby");
     $("cancel").className="quiet";
     body.replaceChildren();
-    $("dialog-title").textContent=title;
-    $("cancel").textContent=opts.cancel||"Annuler";
+    put($("dialog-title"),title);
+    put($("cancel"),opts.cancel||m("cancel"));
     $("cancel").hidden=!!opts.single;
-    $("ok").textContent=ok;
+    put($("ok"),ok);
     $("ok").hidden=!ok;
     $("ok").disabled=false;
     $("ok").className=opts.danger?"danger":"solid";
@@ -121,9 +162,9 @@
   function cancelPopup(event) {
     if($("laid-text")?.value.trim()&&(!askDiscard||event.currentTarget!==$("cancel"))){
       askDiscard=true;
-      $("cancel").textContent="Abandonner la saisie";
+      put($("cancel"),m("discard"));
       $("cancel").className="line remove";
-      showError("Ces rangs ne sont pas validés. Continuez à les saisir ou choisissez Abandonner la saisie pour les effacer.");
+      showError(m("discardWarn"));
       return;
     }
     dismiss();
@@ -131,7 +172,7 @@
   function editDialog(){
     modalEdit=true;
     if(askDiscard){
-      askDiscard=false;$("cancel").textContent="Annuler";$("cancel").className="quiet";showError("");
+      askDiscard=false;put($("cancel"),m("cancel"));$("cancel").className="quiet";showError("");
     }
   }
   body.addEventListener("input",e=>{ if(e.target.matches("input,textarea")) editDialog(); });
@@ -147,13 +188,16 @@
     event.preventDefault();
     if($("ok").hidden||$("ok").disabled) return;
     try { if(submit?.()!==false) dismiss(); }
-    catch(error){ showError(error.message); }
+    catch(error){ showError(diagnostic(error)); }
   };
-  const localError=(message,title="Le projet reste ouvert")=>{
-    popup(title,"Compris",null,{single:true});
-    body.append(el("p","",message),explanation("Aucune modification n’a été appliquée."));
+  const localError=(message,title=m("kept"))=>{
+    popup(title,m("ok"),null,{single:true});
+    body.append(el("p","",message),explanation(m("noChange")));
   };
-  const snapshot=()=>({p,saved,mode,cursor,baseline});
+  function snapshot(){
+    welcome=false;
+    return {p,saved,mode,cursor,baseline};
+  }
   function commit(next,{replacing=false,known=false}={}) {
     const result=B.remember(next);
     undo.push(snapshot());
@@ -162,8 +206,8 @@
     p=next;r=result;saved=known;
     if(replacing){
       cursor=p.laid.length===p.h?0:p.laid.length*p.w;mode="motif";
-      baseline=point(p,r,"le plan d’ouverture");
-    } else if(!baseline) baseline=point(p,r,"le premier plan calculable");
+      baseline=point(p,r,"opening");
+    } else if(!baseline) baseline=point(p,r,"possible");
     render();
   }
 
@@ -177,7 +221,7 @@
     // Un geste représente au plus une modification. Un retour au texte
     // initial rétablit aussi le repère, l’état enregistré et les deux piles.
     saved=changed?false:start.saved;
-    baseline=start.baseline||point(p,r,"le premier plan calculable");
+    baseline=start.baseline||point(p,r,"possible");
     undo=changed?[...editing.undo.slice(-59),start]:editing.undo;
     redo=changed?[]:editing.redo;
     render(true);
@@ -188,7 +232,7 @@
     ({p,saved,mode,cursor,baseline}=src.pop());
     r=B.solve(p);editing=null;
     render();
-    toast(`« ${p.title} » · ${p.laid.length} / ${p.h} rangs collés`);
+    toast(t("history",p.title,progress()));
   }
   $("undo").onclick=()=>travel(undo,redo);
   $("redo").onclick=()=>travel(redo,undo);
@@ -245,18 +289,19 @@
     const grid=$("grid"), model=mode==="model", missing=!r.ok&&!model;
     if(grid.getAttribute("aria-colcount")!==String(p.w)||grid.getAttribute("aria-rowcount")!==String(p.h)) buildGrid();
     grid.dataset.mode=mode;
+    grid.setAttribute("aria-describedby",model?"ribbon grid-tip":"grid-tip");
     if(mode!=="codes") zoom=false;
     $("magnify").hidden=mode!=="codes";
-    $("magnify").textContent=zoom?"Vue entière":"Agrandir";
+    $("magnify").textContent=zoom?t("fit"):t("zoom");
     $("magnify").setAttribute("aria-pressed",zoom);
     $("field").classList.toggle("zoom",zoom);
-    for(const a of document.querySelectorAll("[data-mode]")) a.setAttribute("aria-pressed",a.dataset.mode===mode);
-    grid.setAttribute("aria-label",`${modeHint[mode]} · ${dimensions(p)}`);
+    for(const a of document.querySelectorAll("button[data-mode]")) a.setAttribute("aria-pressed",a.dataset.mode===mode);
+    grid.setAttribute("aria-label",`${t(modeHint[mode])} · ${dimensions(p)}`);
     const prefix=p.laid.length*p.w;
     for(let i=0;i<cells.length;i++){
       const a=cells[i], cod=r.layout[i], c=r.byCode[cod], pinned=p.pins[i]!==".", laid=i<prefix;
       const color=model||!c?p.target[i]:c.hex;
-      const state=model?"modèle "+color:c?`${cod} · ${c.name}${laid?" · collée":pinned?" · réservée":""}`:"à attribuer";
+      const state=model?t("shade",color):c?`${cod} · ${c.name}${laid?" · "+t("laid"):pinned?" · "+t("reserved"):""}`:t("pending");
       const desc=`${position(i)} · ${state}`;
       a.tabIndex=i===cursor?0:-1;
       a.title=desc;
@@ -270,14 +315,14 @@
     const note=$("ribbon");
     note.hidden=!model&&!missing&&!p.estimated;
     note.className=missing?"warning":"info";
-    const reason=r.reason==="number"?"Quantité à corriger":r.gap?`Il manque ${pieces(r.gap)}`:"Réservation impossible";
-    note.textContent=model?"Modèle réduit avant adaptation aux pots":missing?`${reason} · cases pâles en attente`:"Stock estimé · vérifiez les quantités dans les pots";
+    const reason=r.reason==="number"?t("invalid"):r.gap?t("gap",pieces(r.gap)):t("blocked");
+    note.textContent=model?t("reduced"):missing?t("faded",reason):t("estimated");
     const comments=[];
-    if(!model&&p.laid.length) comments.push(p.laid.length===p.h?"Tous les rangs sont collés.":p.laid.length===1?"Premier rang collé.":`Rangs 1 à ${p.laid.length} collés.`);
-    if(!model&&/[^.]/.test(p.pins)) comments.push("Point noir = couleur réservée.");
-    $("grid-tip").textContent=zoom?"Faites défiler la grille pour lire les lettres.":comments.join(" ")||"Cliquez sur une case pour réserver sa couleur.";
+    if(!model&&p.laid.length) comments.push(p.laid.length===p.h?t("allLaid"):p.laid.length===1?t("firstLaid"):t("rowsLaid",p.laid.length));
+    if(!model&&/[^.]/.test(p.pins)) comments.push(t("blackDot"));
+    $("grid-tip").textContent=zoom?t("scroll"):comments.join(" ")||t("gridHint");
   }
-  document.querySelectorAll("[data-mode]").forEach(a=>a.onclick=()=>{
+  document.querySelectorAll("button[data-mode]").forEach(a=>a.onclick=()=>{
     mode=a.dataset.mode;renderGrid();
   });
   $("magnify").onclick=()=>{
@@ -287,20 +332,20 @@
   };
   function renderRuns(){
     const done=p.laid.length, noMore=done===p.h;
-    $("next-title").textContent=noMore?"Pose terminée":`Rang ${done+1}`;
-    $("progress").textContent=`${done} / ${p.h} rangs collés`;
+    $("next-title").textContent=noMore?t("done"):t("nextRow",done+1);
+    $("progress").textContent=progress();
     $("advance").disabled=!r.ok||p.estimated;
     $("advance").hidden=noMore;
     $("record").hidden=done!==0;
     const list=$("runs");
     list.replaceChildren();
-    if(noMore){ list.append(explanation("Enregistrez la mosaïque pour conserver son état final."));return; }
+    if(noMore){ list.append(explanation(t("keepFinal")));return; }
     if(!r.ok||p.estimated) {
-      list.append(explanation(p.estimated?"Confirmez votre inventaire pour valider la pose.":"Ajustez le stock ou les réservations pour obtenir les consignes."));return;
+      list.append(explanation(p.estimated?t("confirmBefore"):t("adjust")));return;
     }
     const seq=B.notation(p,r.layout.slice(done*p.w,(done+1)*p.w));
     const strip=el("div","strip");
-    strip.setAttribute("aria-label","De gauche à droite");
+    strip.setAttribute("aria-label",t("direction"));
     strip.append(icon("arrow"));
     for(const token of seq){
       const block=el("span","run");
@@ -318,15 +363,12 @@
       const tr=el("tr"), tag=el("th"), num=el("td");
       tag.scope="row";
       const edit=button("","pot",()=>editPot(c.code));
-      edit.title=`Modifier ${c.code} · ${c.name}`;
-      edit.setAttribute("aria-label",edit.title);
       edit.append(swatch(c),el("span","name",c.name));
       tag.append(edit);
       const input=el("input","stock");
       input.type="text";input.inputMode="numeric";
       input.autocomplete="off";input.spellcheck=false;
       input.id=`stock-${c.code}`;input.value=c.stock;
-      input.setAttribute("aria-label",`${c.code} · ${c.name} · pièces en pot`);
       input.setAttribute("aria-describedby","summary");
       input.onblur=()=>{editing=null;};
       input.onfocus=()=>input.select();
@@ -344,7 +386,7 @@
         const original=p.palette.find(item=>item.code===c.code).stock;
         if(value.length>80||/[\p{Cc}\p{Cs}]/u.test(value)){
           input.value=original;
-          localError("Quantité trop longue ou caractère non accepté. Saisissez de 0 à 9 999 pièces.","Quantité précédente conservée");
+          localError(m("countOverflow"),m("previousCount"));
           return;
         }
         if(value===original) return;
@@ -360,6 +402,11 @@
     if(!soft) buildTable();
     for(const c of r.pots){
       const a=$(`stock-${c.code}`), issue=c.count===null||c.count<c.pinned;
+      const edit=a.closest("tr").querySelector(".pot");
+      edit.querySelector(".name").textContent=c.name;
+      edit.title=t("potEdit",c.code,c.name);
+      edit.setAttribute("aria-label",edit.title);
+      a.setAttribute("aria-label",t("potCount",c.code,c.name));
       a.setAttribute("aria-invalid",String(issue));
       $(`need-${c.code}`).textContent=r.ok?c.need:"—";
       $(`left-${c.code}`).textContent=r.ok?c.left:"—";
@@ -370,27 +417,27 @@
     $("estimate").hidden=!p.estimated;
     $("confirm").disabled=r.reason==="number";
     $("add").hidden=p.palette.length===B.CODES.length;
-    $("sheet").disabled=!r.ok||p.estimated;
+    $("sheet").disabled=!L.printable(p,r);
     const summary=$("summary"), nPins=p.pins.replaceAll(".","").length;
     const changed=differences().length;
     $("changes").hidden=!changed||p.estimated;
-    $("changes").textContent=`Voir ${number(changed,"case modifiée","cases modifiées")}`;
+    $("changes").textContent=count(changed,"change");
     $("pins").hidden=!nPins;
-    $("pins").textContent=`Voir ${nPins===1?"la case réservée":`les ${nPins} cases réservées`}`;
+    $("pins").textContent=nPins===1?t("onePin"):t("pins",nPins);
     let main, sub;
     if(r.reason==="number"){
-      main=`Quantité à corriger · ${r.invalid.join(", ")}`;
-      sub="Saisissez un nombre entier de 0 à 9 999. Un pot vide vaut 0. Le brouillon peut être enregistré.";
+      main=t("invalidIn",r.invalid.join(", "));
+      sub=t("countHelp");
     } else if(!r.ok) {
-      const problem=r.blocked.map(b=>`${b.code} · ${b.missing} à ajouter ou à libérer`).join(". ");
-      main=r.gap?`Il manque ${pieces(r.gap)}`:"Réservation impossible";
-      sub=`${r.total} en pot pour ${needed(r.open)}. `+(problem?`${problem}.`:"Recomptez vos pièces ou enregistrez le brouillon en attendant de compléter le stock.");
+      const problem=r.blocked.map(b=>t("unpin",b.code,b.missing)).join(". ");
+      main=r.gap?t("gap",pieces(r.gap)):t("blocked");
+      sub=t("stockFor",r.total,count(r.open,"cell"))+" "+(problem?`${problem}.`:t("countAgain"));
     } else if(p.estimated) {
-      main="Répartition provisoire";
-      sub="Confirmez les quantités pour obtenir la feuille de pose.";
+      main=t("draft");
+      sub=t("confirmSheet");
     } else {
-      main=!r.open?"Mosaïque terminée":r.extra?"Stock suffisant":"Stock exact";
-      sub=`${pieces(r.open)} à poser · ${pieces(r.extra)} en réserve`;
+      main=!r.open?t("finished"):r.extra?t("enough"):t("exact");
+      sub=t("balance",pieces(r.open),pieces(r.extra));
     }
     summary.className=r.ok?(p.estimated?"info":"success"):"warning";
     const msg=el("div");
@@ -402,8 +449,8 @@
     $("title").classList.toggle("long",p.title.length>32);
     $("dimensions").textContent=`${dimensions(p)} · ${pieces(p.w*p.h)}`;
     $("save").classList.toggle("unsaved",!saved);
-    $("save").title=saved?"Télécharger le projet modifiable en JSON":"Modifications à enregistrer en JSON";
-    $("save").setAttribute("aria-label",saved?"Enregistrer le projet":"Enregistrer les modifications en attente");
+    $("save").title=saved?t("saveTitle"):t("saveChanged");
+    $("save").setAttribute("aria-label",saved?t("saveLabel"):t("saveEdited"));
     $("undo").disabled=!undo.length;
     $("redo").disabled=!redo.length;
     renderGrid();updateTable(soft);renderRuns();
@@ -412,18 +459,18 @@
   $("rename").onclick=()=>{
     const name=el("input");
     name.id="new-title";name.value=p.title;
-    popup("Renommer la mosaïque","Renommer",()=>{
+    popup(m("renameProject"),m("renameAction"),()=>{
       const title=name.value.trim();
-      if(!B.isText(title,56)) throw new Error("Saisissez un titre de 1 à 56 caractères.");
+      if(!B.isText(title,56)) throw new EntryError("enterTitle");
       if(title!==p.title) commit({...p,title});
     });
-    body.append(field("Titre",name));name.focus();name.select();
+    body.append(field(m("title"),name));name.focus();name.select();
   };
   function editPot(id){
     const code=id||[...B.CODES].find(c=>!r.byCode[c]);
     if(!code) return;
     const original=r.byCode[code];
-    const current=original||{name:`Teinte ${code}`,hex:"#328e70",stock:"0"};
+    const current=original||{name:t("newShade",code),hex:"#328e70",stock:"0"};
     const name=el("input"), color=el("input"), rgb=el("input"), stock=el("input");
     name.id="pot-name";name.value=current.name;
     color.id="pot-color";color.type="color";color.value=current.hex.toLowerCase();
@@ -433,28 +480,28 @@
     const valid=()=>/^#[\da-fA-F]{6}$/.test(rgb.value.trim());
     color.oninput=()=>{ rgb.value=color.value; };
     rgb.oninput=()=>{ if(valid()) color.value=rgb.value.trim().toLowerCase(); };
-    popup(original?`Pot ${code}`:`Nouveau pot ${code}`,original?"Appliquer":"Ajouter le pot",()=>{
-      if(!B.isText(name.value.trim(),22)) throw new Error("Indiquez un nom de 1 à 22 caractères.");
-      if(!valid()) throw new Error("Choisissez une couleur ou tapez son code sur six chiffres, par exemple #238C6F.");
-      if(B.quantity(stock.value)===null) throw new Error("Comptez de 0 à 9 999 pièces entières.");
+    popup(original?m("pot",code):m("newPot",code),original?m("apply"):m("addPot"),()=>{
+      if(!B.isText(name.value.trim(),22)) throw new EntryError("enterName");
+      if(!valid()) throw new EntryError("chooseColour");
+      if(B.quantity(stock.value)===null) throw new EntryError("whole");
       const updated={code,name:name.value.trim(),hex:original?.done?original.hex:color.value,stock:stock.value.trim()};
       const palette=original?p.palette.map(c=>c.code===code?updated:c):p.palette.concat(updated);
       if(JSON.stringify(palette)!==JSON.stringify(p.palette)) commit({...p,palette});
     });
     const line=el("div","color-controls");
-    line.append(field("Couleur",color),field("Code RVB",rgb),field("En pot",stock));
-    body.append(field("Nom de la couleur",name),line);
+    line.append(field(m("colour"),color),field(m("rgb"),rgb),field(m("stock"),stock));
+    body.append(field(m("colourName"),name),line);
     if(original) {
-      const tip=original.done?"Des pièces de cette couleur sont collées. La teinte est fixée.":original.pinned?
-        "Libérez les cases réservées avant de retirer ce pot.":p.palette.length===2?"Gardez au moins deux pots.":"";
+      const tip=original.done?m("locked"):original.pinned?
+        m("releaseFirst"):p.palette.length===2?m("minimum"):"";
       if(tip) body.append(explanation(tip));
       else {
-        const remove=button("Retirer le pot","inline remove",()=>{
-          popup(`Retirer le pot ${code} ?`,"Retirer le pot",()=>{
+        const remove=button(m("remove"),"inline remove",()=>{
+          popup(m("questionRemove",code),m("remove"),()=>{
             const palette=p.palette.filter(c=>c.code!==code);
             commit({...p,palette,prior:p.prior?.includes(code)?null:p.prior});
           },{danger:true});
-          body.append(el("p","",`La teinte « ${original.name} » et sa quantité seront retirées. Les cases libres seront recalculées.`));
+          body.append(el("p","",m("removeImpact",original.name)));
           $("cancel").focus();
         });
         body.append(remove);
@@ -469,23 +516,23 @@
   };
   $("confirm").onclick=()=>{
     commit({...p,estimated:false});
-    toast("Quantités confirmées. Vous pouvez encore les corriger.");
+    toast(t("confirmed"));
   };
   function reserve(i) {
     const current=p.pins[i], planned=r.byCode[r.layout[i]], fixed=i<p.laid.length*p.w;
-    popup(position(i),fixed?"Compris":"",null,{single:fixed});
+    popup(()=>position(i),fixed?m("ok"):"",null,{single:fixed});
     if(fixed){
-      body.append(el("p","",`Cette case est déjà collée en ${planned.code} · ${planned.name}.`));return;
+      body.append(el("p","",m("fixed",planned.code,planned.name)));return;
     }
-    body.append(el("p","",planned?`${current==="."?"Couleur proposée":"Couleur réservée"} · ${planned.code} ${planned.name}`:"Cette case attend une couleur."));
-    body.append(explanation("Choisissez une couleur à garder ici, même si le reste du motif change. Elle sera prise dans le stock."));
+    body.append(el("p","",planned?()=>`${t(current==="."?"suggested":"pinned")} · ${planned.code} ${planned.name}`:m("awaiting")));
+    body.append(explanation(m("choosePin")));
     const choose=code=>{
       if(current!==code){
         const next=B.pin(p,i,code);
         commit(next);
         if(mode==="model"){mode="motif";renderGrid();}
         focusCell(i,false);
-        if(!r.ok) toast("Réservation modifiée. Vérifiez le stock avant la pose.");
+        if(!r.ok) toast(t("pinChange"));
       }
       dismiss();
     };
@@ -495,25 +542,25 @@
       a.dataset.pick=c.code;
       a.setAttribute("aria-pressed",c.code===current);
       a.append(swatch(c),el("span","name",c.name),el("span","count",c.count??"—"));
-      a.title=`${c.code} · ${c.name} · ${c.count===null?"quantité à corriger":pieces(c.count)+" en pot"}`;
+      put(a,()=>`${c.code} · ${c.name} · ${c.count===null?t("checkCount"):t("inStock",pieces(c.count))}`,"title");
       options.append(a);
     }
     body.append(options);
     if(current!=="."){
-      const release=button("Libérer la case","inline",()=>choose("."));
+      const release=button(m("release"),"inline",()=>choose("."));
       release.id="release";
       body.append(release);
     }
   }
   $("locate").onclick=()=>{
     const row=choice("find-row",1,p.h,rowOf(cursor)), col=choice("find-col",1,p.w,colOf(cursor));
-    popup("Choisir une case","Voir la case",()=>{
+    popup(m("locate"),m("showCell"),()=>{
       const i=(Number(row.value)-1)*p.w+Number(col.value)-1;
       reserve(i);return false;
     });
     const pair=el("div","pair");
-    pair.append(field("Rang",row),field("Colonne",col));
-    body.append(explanation("Comptez depuis le coin supérieur gauche. Le premier carré est au rang 1 et à la colonne 1."),pair);
+    pair.append(field(m("row"),row),field(m("column"),col));
+    body.append(explanation(m("origin")),pair);
   };
   // Un repère local permet de corriger une feuille déjà en main.
   function point(project,result,source) {
@@ -533,28 +580,28 @@
   $("changes").onclick=()=>{
     const diffs=differences();
     if(!diffs.length) return;
-    popup("Cases modifiées","Prendre ce plan comme repère",()=>{
+    popup(m("diff"),m("setBaseline"),()=>{
       undo.push(snapshot());
       if(undo.length>60) undo.shift();
       redo=[];editing=null;
-      baseline=point(p,r,"le repère choisi");
+      baseline=point(p,r,"chosen");
       render();
-      toast("Nouveau repère pour cette session. La flèche Annuler récupère le précédent.");
-    },{cancel:"Fermer",cls:"compare"});
-    const origin=baseline.source+(baseline.approx?" (quantités estimées)":"");
-    body.append(el("p","",`${number(diffs.length,"case libre","cases libres")} avec une autre lettre ou une autre teinte depuis ${origin}. Les rangs collés sont exclus.`));
+      toast(t("newBaseline"));
+    },{cancel:m("close"),cls:"compare"});
+    const origin=()=>baseline.approx?t("approx",t(baseline.source)):t(baseline.source);
+    body.append(el("p","",()=>t("compare",count(diffs.length,"free"),origin())));
     const scroll=el("div","compare-list"), table=el("table");
     scroll.tabIndex=0;
-    scroll.setAttribute("aria-label","Liste des cases modifiées");
-    table.setAttribute("aria-label","Couleurs avant et après");
+    put(scroll,m("diffList"),"aria-label");
+    put(table,m("diffColours"),"aria-label");
     const head=table.createTHead().insertRow(), tbody=table.createTBody();
-    for(const title of ["Rang · Col.","Avant","Maintenant"]){
+    for(const title of [m("coords"),m("before"),m("now")]){
       const th=el("th","",title);th.scope="col";head.append(th);
     }
     for(const {i,old,now} of diffs){
       const row=tbody.insertRow();
       const th=el("th","",`${rowOf(i)} · ${colOf(i)}`);
-      th.scope="row";th.setAttribute("aria-label",position(i));row.append(th);
+      th.scope="row";put(th,()=>position(i),"aria-label");row.append(th);
       for(const c of [old,now]) {
         const cell=row.insertCell(), tag=el("div","color-detail");
         const name=el("span","name",c.name);
@@ -563,16 +610,16 @@
       }
     }
     scroll.append(table);
-    body.append(scroll,explanation("Si vous refaites la feuille, vous pouvez comparer les prochains changements à ce plan. Le repère reste dans cette fenêtre et repart à zéro à l’ouverture d’un projet."));
+    body.append(scroll,explanation(m("diffHelp")));
     $("cancel").focus({preventScroll:true});
   };
   $("pins").onclick=()=>{
-    popup("Cases réservées","Fermer",null,{single:true});
-    body.append(explanation("Ouvrez une case pour changer sa couleur ou la libérer."));
+    popup(m("pinList"),m("close"),null,{single:true});
+    body.append(explanation(m("howRelease")));
     const list=el("div","pin-list");
     for(let i=0;i<p.pins.length;i++) if(p.pins[i]!=="."){
       const a=button("","pick",()=>reserve(i)), c=r.byCode[p.pins[i]];
-      a.append(swatch(c),el("span","",`${position(i)} · ${c.name}`));
+      a.append(swatch(c),el("span","",()=>`${position(i)} · ${c.name}`));
       list.append(a);
     }
     body.append(list);
@@ -581,7 +628,7 @@
   function moreItems(items,label,makeItem) {
     const more=el("details","more-items"), list=el("div","reading-list");
     more.append(el("summary","",label));
-    list.tabIndex=0;list.setAttribute("role","region");list.setAttribute("aria-label",label);
+    list.tabIndex=0;list.setAttribute("role","region");put(list,label,"aria-label");
     more.ontoggle=()=>{
       if(more.open&&!list.childElementCount) {
         for(const item of items) list.append(makeItem(item));
@@ -594,7 +641,7 @@
     const box=el("div","reading");
     box.append(makeItem(items[0]));
     if(items.length>1) {
-      const label=items.length===2?`Voir ${singular}`:`Voir les ${items.length-1} autres ${plural}`;
+      const label=items.length===2?m(singular):m(plural,items.length-1);
       box.append(moreItems(items.slice(1),label,makeItem));
     }
     return box;
@@ -602,29 +649,72 @@
   function rowLine({row,letters,placed}) {
     const line=el("div",placed?"placed-row":"row-preview"), sequence=el("code","",letters);
     sequence.setAttribute("aria-label",[...letters].join(" "));
-    line.append(el("strong","",`Rang ${row}`),sequence);
+    line.append(el("strong","",m("nextRow",row)),sequence);
     return line;
   }
   function rowPreview(rows) {
-    return listPreview(rows,rowLine,"l’autre rang","rangs");
+    return listPreview(rows,rowLine,"otherRow","otherRows");
   }
-  function pinPreview(pins,byCode) {
-    return listPreview(pins,({row,col,code,name})=>{
+  function draftCard({rows,estimated,differentPins}) {
+    const box=el("section","draft-card");
+    box.tabIndex=0;
+    box.setAttribute("role","group");
+    const title=heading(m(estimated?"estimatedLetters":"savedLetters"));
+    title.id="draft-title";
+    box.setAttribute("aria-labelledby",title.id);
+    const note=el("p","",m("draftOnly"));
+    note.id="draft-notice";
+    const description=[note.id];
+    box.append(title,note);
+    if(differentPins){
+      const warning=el("p","pin-alert",m("differentPins"));
+      warning.id="draft-pins";
+      box.append(warning);
+      description.push(warning.id);
+    }
+    const draftLine=({row,letters})=>{
+      const item=el("div","draft-row");
+      item.id="draft-row-"+row;
+      item.setAttribute("role","img");
+      put(item,()=>t("nextRow",row)+" · "+[...letters].join(" "),"aria-label");
+      item.append(el("strong","",m("nextRow",row)),el("code","",letters));
+      return item;
+    };
+    // Deux rangs courts tiennent dans l'espace d’un rang et de sa commande.
+    const shown=rows.length===2&&rows[0].letters.length<=12?2:1;
+    for(const row of rows.slice(0,shown)){
+      const line=draftLine(row);
+      box.append(line);
+      description.push(line.id);
+    }
+    box.setAttribute("aria-describedby",description.join(" "));
+    const rest=rows.slice(shown);
+    if(rest.length){
+      const label=rest.length===1?m("otherRow"):m("otherRows",rest.length);
+      const more=moreItems(rest,label,draftLine);
+      more.querySelector("summary").setAttribute("aria-describedby","draft-title draft-notice");
+      more.querySelector(".reading-list").setAttribute("aria-describedby","draft-notice");
+      box.append(more);
+    }
+    return box;
+  }
+  function pinPreview(pins,byCode,displayName) {
+    return listPreview(pins,({row,col,code})=>{
       const line=el("div","pin-preview");
-      line.append(el("span","",`Rang ${row} · colonne ${col}`),swatch(byCode[code],"tiny"),el("strong","name",name));
+      line.append(el("span","",m("position",row,col)),swatch(byCode[code],"tiny"),el("strong","name",displayName(code)));
       return line;
-    },"l’autre réservation","réservations");
+    },"otherPin","otherPins");
   }
   $("advance").onclick=()=>{
     if(!r.ok||p.estimated||p.laid.length===p.h) return;
     const done=p.laid.length;
-    const select=choice("last-row",done+1,p.h,done+1,n=>`Rang ${n}`);
+    const select=choice("last-row",done+1,p.h,done+1,n=>m("nextRow",n));
     const detail=el("div","strip"), summary=el("p"), checkRows=el("div");
     const {rows}=B.reading(p,r);
     const preview=()=>{
       const lines=r.layout.slice(done*p.w,Number(select.value)*p.w);
       checkRows.replaceChildren(rowPreview(rows.slice(0,Number(select.value)-done)));
-      summary.textContent=`Les pots seront diminués de ${pieces(lines.length)}.`;
+      put(summary,()=>t("deductText",pieces(lines.length)));
       detail.replaceChildren();
       for(const c of r.pots) {
         const n=[...lines].filter(k=>k===c.code).length;
@@ -634,25 +724,25 @@
       }
     };
     select.onchange=preview;
-    popup("Valider la pose","Déduire et valider",()=>{
+    popup(m("advance"),m("deduct"),()=>{
       const last=Number(select.value);
       commit(B.advance(p,last));
       cursor=last<p.h?last*p.w:0;
       focusCell(cursor,false);
-      toast(`Pose validée jusqu’au rang ${last}. Les pots ont été mis à jour.`);
+      toast(t("through",last));
     });
-    body.append(el("p","",`Confirmez uniquement les rangs que vous venez de coller selon ce plan, à partir du rang ${done+1}.`),
-      field("Dernier rang collé inclus",select),checkRows,summary,detail,explanation("Ces cases ne bougeront plus. En cas d’erreur, utilisez la flèche Annuler avant de fermer le projet."));
+    body.append(el("p","",m("checkLaid",done+1)),
+      field(m("lastRow"),select),checkRows,summary,detail,explanation(m("fixedRows")));
     preview();
   };
   $("record").onclick=()=>{
     const data=el("textarea","codes");
     data.id="laid-text";data.rows=4;data.spellcheck=false;data.autocomplete="off";
-    data.placeholder=`${p.w} lettres par ligne`;
+    put(data,m("lineWidth",p.w),"placeholder");
     const slots=el("div","code-keys"), count=el("p","muted");
     const update=()=>{
       const rows=data.value.replace(/[ \t]/g,"").split("\n");
-      count.textContent=`Dernière ligne · ${rows.at(-1).length} / ${p.w} lettres`;
+      put(count,m("lastLine",rows.at(-1).length,p.w));
     };
     const addCharacter=ch=>{
       data.setRangeText(ch,data.selectionStart,data.selectionEnd,"end");
@@ -660,30 +750,30 @@
     };
     for(const c of r.pots) {
       const key=button("","key",()=>addCharacter(c.code));
-      key.title=c.name;key.setAttribute("aria-label",`Insérer ${c.code} · ${c.name}`);
+      key.title=c.name;put(key,m("insert",c.code,c.name),"aria-label");
       key.append(swatch(c));slots.append(key);
     }
-    const line=button("Nouveau rang","line small",()=>addCharacter("\n"));
-    const clear=button("Effacer","quiet small",()=>{
+    const line=button(m("newRow"),"line small",()=>addCharacter("\n"));
+    const clear=button(m("erase"),"quiet small",()=>{
       if(data.selectionStart===data.selectionEnd) data.selectionStart=Math.max(0,data.selectionStart-1);
       addCharacter("");
     });
     slots.append(line,clear);
-    popup("Reprendre des rangs déjà collés","Garder ces rangs",()=>{
+    popup(m("recordTitle"),m("keepRows"),()=>{
       const next=B.record(p,data.value);
       commit(next);
       cursor=p.laid.length<p.h?p.laid.length*p.w:0;
       focusCell(cursor,false);
-      toast("Rangs enregistrés dans le plan. Les pots n’ont pas été diminués.");
+      toast(t("recorded"));
     });
-    body.append(el("p","",`Entrez les rangs entiers depuis le haut, une ligne de ${p.w} lettres par rang, de gauche à droite.`),
-      el("p","callout","Quantités inchangées. Comptez uniquement ce qui reste dans les pots aujourd’hui."),
-      field("Rangs collés",data),count,slots,explanation("Les boutons permettent de remplir les rangs sans clavier. Les espaces et les minuscules sont acceptés."));
+    body.append(el("p","",m("recordRows",p.w)),
+      el("p","callout",m("unchanged")),
+      field(m("laidInput"),data),count,slots,explanation(m("withoutKeys")));
     dialog.setAttribute("closedby","none");
     data.oninput=update;update();
   };
 
-  function preview(candidate,canvas) {
+  function preview(candidate,canvas,caption=()=>candidate.title) {
     const result=B.solve(candidate);
     const size=20, scale=Math.ceil(180/(size*Math.max(candidate.w,candidate.h)));
     canvas.width=candidate.w*size*scale;canvas.height=candidate.h*size*scale;
@@ -705,59 +795,68 @@
       }
     }
     canvas.setAttribute("role","img");
-    canvas.setAttribute("aria-label",`${candidate.title} · ${dimensions(candidate)} · ${number(candidate.laid.length,"rang collé","rangs collés")}`);
+    put(canvas,()=>`${caption()} · ${dimensions(candidate)} · ${count(candidate.laid.length,"laidRow")}`,"aria-label");
     return result;
   }
   function replacement() {
     const msg=el("div",saved?"replace":"replace caution");
-    msg.append(el("strong","",`Remplacera « ${p.title} » dans l’atelier.`));
-    if(!saved) msg.append(el("p","","Le projet actuel a des modifications sans copie confirmée. Pour le garder, annulez et enregistrez-le."));
+    msg.append(el("strong","",m("replaces",p.title)));
+    if(!saved) msg.append(el("p","",m("pendingChanges")));
     return msg;
   }
-  function offer(candidate,example=false) {
-    const canvas=el("canvas","preview"), calc=preview(candidate,canvas);
-    const status=calc.reason==="number"?"Quantité à compléter":calc.gap?`Il manque ${pieces(calc.gap)}`:
-      calc.blocked?.length?"Réservation impossible":candidate.estimated?"Quantités à confirmer":`${pieces(calc.open)} à poser`;
-    popup(example?"Charger cet exemple ?":"Ouvrir ce projet ?","Remplacer le projet",()=>{
-      commit(candidate,{known:true,replacing:true});
+  function offer(candidate,example=null) {
+    // Les exemples peuvent changer de langue jusqu’à leur adoption. Un projet
+    // choisi dans un fichier conserve toujours ses propres textes.
+    const project=example||(()=>candidate);
+    const label=()=>project().title;
+    const displayName=code=>()=>project().palette.find(c=>c.code===code).name;
+    const canvas=el("canvas","preview"), calc=preview(candidate,canvas,label);
+    const status=()=>calc.reason==="number"?t("missingCount"):calc.gap?t("gap",pieces(calc.gap)):
+      calc.blocked?.length?t("blocked"):candidate.estimated?t("confirmCounts"):t("remaining",pieces(calc.open));
+    popup(example?m("loadExample"):m("openProject"),m("replace"),()=>{
+      commit(project(),{known:true,replacing:true});
     },{cls:"open-project"});
     const top=el("div","file-card"), info=el("div");
-    info.append(heading(candidate.title),el("p","muted",dimensions(candidate)));
+    info.append(heading(label),el("p","muted",()=>dimensions(candidate)));
     if(candidate.laid.length){
       const placed=candidate.laid.map((letters,i)=>({row:i+1,letters,placed:true}));
-      const more=moreItems(placed,number(placed.length,"rang collé","rangs collés"),rowLine);
-      more.querySelector("summary").title="Voir les lettres des rangs déjà collés";
+      const more=moreItems(placed,()=>count(placed.length,"laidRow"),rowLine);
+      put(more.querySelector("summary"),m("seeLaid"),"title");
       info.append(more);
-    } else info.append(explanation("Aucun rang collé"));
+    } else info.append(explanation(m("noneLaid")));
     info.append(el("p",calc.ok?"file-status":"file-status warning",status));
     top.append(canvas,info);
     body.append(top);
     const {rows,pins}=B.reading(candidate,calc);
-    if(rows.length) body.append(rowPreview(rows));
+    const draft=L.draftPreview(candidate,calc);
+    const review=draft&&draftCard(draft);
+    if(review) body.append(review);
+    else if(rows.length) body.append(rowPreview(rows));
     if(pins.length) {
       const group=el("section","file-pins");
-      group.append(heading(number(pins.length,"réservation")),pinPreview(pins,calc.byCode));
+      group.append(heading(()=>count(pins.length,"reservation")),pinPreview(pins,calc.byCode,displayName));
       body.append(group);
     }
     const tags=el("div","file-pots");
     for(const c of calc.pots){
       const tag=el("div","run");
-      tag.append(swatch(c,"tiny"),el("span","name",c.name),el("strong","",c.count??"—"));
+      tag.append(swatch(c,"tiny"),el("span","name",displayName(c.code)),el("strong","",c.count??"—"));
       tags.append(tag);
     }
-    body.append(heading("En pot"),tags,replacement());
-    $("cancel").focus({preventScroll:true});
+    body.append(heading(m("stock")),tags,replacement());
+    (review||$("cancel")).focus({preventScroll:true});
+    if(review) review.scrollIntoView({block:"nearest"});
   }
   $("examples").onclick=()=>{
-    popup("Choisir un exemple");
+    popup(m("chooseExample"));
     const list=el("div","examples");
-    for(const [candidate,info] of [
-      [Motifs.agrumes(),"Un motif complet pour explorer les pots et la feuille."],
-      [Motifs.tulipe(),"Deux rangs collés, une case réservée et une pièce à trouver."]
-    ]){
-      const a=button("","sample",()=>offer(candidate,true)), canvas=el("canvas"), block=el("span");
-      preview(candidate,canvas);
-      block.append(el("strong","",candidate.title),el("small","",info));
+    for(const [id,info] of [["agrumes","fruitChoice"],["tulipe","tulipChoice"]]){
+      const versions={};
+      const sample=()=>versions[lang]??=L.example(lang,id);
+      const a=button("","sample",()=>offer(sample(),sample)), canvas=el("canvas"), block=el("span");
+      const title=()=>sample().title;
+      preview(sample(),canvas,title);
+      block.append(el("strong","",title),el("small","",m(info)));
       a.append(canvas,block);list.append(a);
     }
     body.append(list);
@@ -767,26 +866,27 @@
     const w=choice("img-cols",2,B.MAX,width), h=choice("img-rows",2,B.MAX,height), limit=choice("img-colors",2,B.CODES.length,6);
     const framing=el("select");
     framing.id="img-mode";
-    framing.add(new Option("Image entière sur fond blanc","contain"));
-    framing.add(new Option("Recadrer au centre","cover"));
+    for(const key of ["contain","cover"]){
+      const option=el("option","",m(key));option.value=key;framing.add(option);
+    }
     const line=el("div","trio"), canvas=el("canvas","preview"), totals=el("p","muted");
-    line.append(field("Colonnes",w),field("Rangs",h),field("Pots max.",limit));
+    line.append(field(m("columns"),w),field(m("rows"),h),field(m("maxPots"),limit));
     let candidate;
     const refresh=()=>{
       try {
         candidate=Reduire.prepare(pic,Number(w.value),Number(h.value),framing.value,Number(limit.value));
-        preview(candidate,canvas);
-        totals.textContent=`${pieces(candidate.w*candidate.h)} · ${number(candidate.palette.length,"couleur")} · quantités à confirmer`;
+        preview(candidate,canvas,m("newImage"));
+        put(totals,()=>t("newEstimate",pieces(candidate.w*candidate.h),count(candidate.palette.length,"colourCount")));
         $("ok").disabled=false;showError("");
       } catch(error){
-        $("ok").disabled=true;showError(error.message);
+        $("ok").disabled=true;showError(diagnostic(error));
       }
     };
-    popup("Préparer mon image","Remplacer le projet",()=>{
-      commit(candidate,{replacing:true});
+    popup(m("prepare"),m("replace"),()=>{
+      commit(L.imageLabels(lang,candidate),{replacing:true});
     },{cleanup:()=>pic.close()});
-    body.append(canvas,totals,line,field("Cadrage",framing),
-      explanation("L’image reste sur cet appareil. Ajustez les teintes proposées et les quantités d’après vos pots avant la pose."),replacement());
+    body.append(canvas,totals,line,field(m("framing"),framing),
+      explanation(m("imageHint")),replacement());
     for(const sel of [w,h,limit,framing]) sel.onchange=refresh;
     refresh();
     $("cancel").focus({preventScroll:true});
@@ -802,24 +902,27 @@
     input.value="";
     if(!file) return;
     let active=true;
-    popup("Lecture sur cet appareil","",null,{cleanup:()=>{active=false;}});
-    body.append(explanation("Vérification du fichier…"));
+    popup(m("reading"),"",null,{cleanup:()=>{active=false;}});
+    body.append(explanation(m("checking")));
     try {
       if(image){
         const pic=await Reduire.read(file);
         if(active) newImage(pic); else pic.close();
       } else {
-        if(!file.size||file.size>131072) throw new Error("Choisissez un projet JSON non vide de 128 Kio au maximum.");
+        if(!file.size||file.size>131072) throw new EntryError("fileSize");
         const candidate=B.decode(await file.arrayBuffer());
         if(active) offer(candidate);
       }
     } catch(error) {
-      if(active) localError(error.name==="Error"?error.message:"Le fichier est illisible. Choisissez un autre fichier local.");
+      if(active) localError(error.name==="Error"?diagnostic(error):m("unreadable"));
     }
   }
   $("project-input").onchange=e=>loadFile(e.target,false);
   $("image-input").onchange=e=>loadFile(e.target,true);
-  const outputName=prefix=>`${prefix}-${p.w}x${p.h}-${String(p.laid.length).padStart(2,"0")}`;
+  function sheetName(){
+    const rows=String(p.laid.length).padStart(2,"0");
+    return "pose-"+p.w+"x"+p.h+"-"+rows+(lang==="en"?"-en":"")+".svg";
+  }
   function download(data,type,filename) {
     const url=URL.createObjectURL(new Blob([data],{type})), a=el("a");
     a.download=filename;a.href=url;
@@ -827,69 +930,116 @@
     setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   $("save").onclick=()=>{
-    const name=outputName("mosaique")+".json";
+    welcome=false;
+    const name=L.fileName(p,r), ready=L.printable(p,r);
     try { download(B.encode(p),"application/json",name); }
-    catch{ localError("Impossible de demander le téléchargement. Gardez cette fenêtre ouverte.","Projet non enregistré");return; }
-    popup("Vérifier la copie","J’ai ma copie",()=>{
+    catch{ localError(m("failed"),m("unsaved"));return; }
+    popup(m("verify"),m("myCopy"),()=>{
       saved=true;render();
-    },{cancel:"Plus tard"});
-    body.append(el("p","",`Téléchargement demandé pour « ${p.title} ».`),el("p","filename",name),
-      explanation("Vérifiez que le fichier est bien arrivé. Vous pourrez le reprendre avec Ouvrir. Si le navigateur vous demande de remplacer une autre copie, choisissez un autre nom pour garder les deux."),
-      el("p","callout","Sans copie, la fermeture de la page peut vous faire perdre votre travail."));
+    },{cancel:m("later")});
+    body.append(el("p","",m("requested",p.title)),
+      el("strong","file-kind",m(ready?"planFile":"prepFile")),el("p","filename",name),
+      explanation(m("saveHint")),el("p","callout",m("saveWarning")));
     $("cancel").focus();
   };
+  let refreshSheet=null;
   $("sheet").onclick=()=>{
-    if(!r.ok||p.estimated) return;
-    const vector=Feuille.svg(p);
+    if(!L.printable(p,r)) return;
+    welcome=false;
     const img=el("img","document");
-    img.alt=`Feuille de pose de ${p.title}, ${dimensions(p)}`;
-    const url=URL.createObjectURL(new Blob([vector],{type:"image/svg+xml"}));
-    img.src=url;
-    popup("Feuille de pose","Télécharger le SVG",()=>{
-      download(vector,"image/svg+xml",outputName("pose")+".svg");
-      toast("Fichier SVG demandé. Vérifiez vos téléchargements.");
-    },{cls:"sheet-dialog",cleanup:()=>URL.revokeObjectURL(url),cancel:"Fermer"});
-    const print=button("Imprimer","line",()=>window.print());
+    put(img,()=>t("sheetAlt",p.title,dimensions(p)),"alt");
+    let vector,url;
+    const refresh=()=>{
+      vector=Feuille.svg(p,lang);
+      const previous=url;
+      url=URL.createObjectURL(new Blob([vector],{type:"image/svg+xml"}));
+      img.src=url;
+      if(previous) URL.revokeObjectURL(previous);
+    };
+    popup(m("sheet"),m("getSheet"),()=>{
+      download(vector,"image/svg+xml",sheetName());
+      toast(t("svgRequested"));
+    },{cls:"sheet-dialog",cleanup:()=>{URL.revokeObjectURL(url);refreshSheet=null;},cancel:m("close")});
+    const print=button(m("print"),"line",()=>window.print());
     print.prepend(icon("print"));print.id="print";
     const aside=el("div","print-hint");
-    aside.append(print,explanation("Une page A4 en portrait. Pour reprendre le projet, utilisez aussi Enregistrer."));
+    aside.append(print,explanation(m("pageHint")));
     body.append(img,aside);
+    refreshSheet=refresh;
+    refresh();
   };
 
   // Le menu Imprimer du navigateur doit fonctionner aussi hors de l’aperçu.
   window.addEventListener("beforeprint",()=>{
+    welcome=false;
     const paper=$("paper");
     paper.replaceChildren();
     const busy=dialog.open&&!dialog.classList.contains("sheet-dialog");
-    if(busy||!r.ok||p.estimated) {
-      paper.append(heading("Feuille de pose indisponible"),el("p","",busy?"Fermez la fenêtre de dialogue et relancez l’impression depuis Feuille de pose.":p.estimated?
-        "Confirmez les quantités de vos pots avant l’impression.":$("summary").innerText));
+    if(busy||!L.printable(p,r)) {
+      paper.append(heading(t("unavailable")),el("p","",busy?t("busy"):p.estimated?
+        t("beforePrint"):$("summary").innerText));
       return;
     }
-    const doc=new DOMParser().parseFromString(Feuille.svg(p),"image/svg+xml");
+    const doc=new DOMParser().parseFromString(Feuille.svg(p,lang),"image/svg+xml");
     paper.append(document.importNode(doc.documentElement,true));
   });
   window.addEventListener("afterprint",()=>$("paper").replaceChildren());
   function guide(saving=false) {
-    popup(saving?"Garder mon travail":"Comment ça marche ?","Compris",null,{single:true});
-    const notes=saving?[
-      ["Enregistrer pour continuer","Le fichier JSON garde le modèle réduit, les pots, les réservations et les rangs collés. Gardez une copie avant de quitter, même pour un projet incomplet. L’historique des annulations reste dans cette fenêtre."],
-      ["Ouvrir pour reprendre","Avant de remplacer le projet, vérifiez les lettres des rangs, les noms des pots et les réservations. Deux finitions peuvent avoir la même couleur. Si le fichier répète un champ JSON dans le même objet, choisissez une autre copie."],
-      ["Imprimer pour poser","La feuille SVG contient le plan et l’inventaire. Elle ne permet pas de rouvrir la mosaïque modifiable."],
-      ["Sur votre appareil","Aucun envoi ni enregistrement automatique par l’atelier. Le dessin, le titre et les noms des pots peuvent rester reconnaissables dans vos fichiers."]
-    ]:[
-      ["1 · Choisir le modèle","Modifiez l’exemple ou ouvrez Mon image pour utiliser un PNG ou JPEG fixe, jusqu’à 12 Mio et 16 millions de pixels. Choisissez de 2 à 36 cases de côté et de 2 à 10 couleurs."],
-      ["2 · Compter les pots","Cliquez sur une lettre pour régler une teinte. Corrigez les estimations avec vos quantités réelles. Chaque chiffre donne un aperçu. Entrée ou un clic ailleurs termine la saisie du pot. Échap l’annule."],
-      ["3 · Préserver le travail fait","Si le haut du motif est déjà collé, ouvrez Rangs déjà collés. Indiquez chaque rang entier avec les lettres des pots. Leurs quantités restent inchangées. Pour garder une couleur sur une case libre, cliquez sur cette case."],
-      ["4 · Coller un rang","Lisez les lettres de gauche à droite. Dans Valider la pose, vérifiez chaque rang collé avant de déduire ses pièces. Les flèches au-dessus de la grille annulent ou rétablissent une modification."],
-      ["5 · Retrouver les corrections","Si une case change, Voir les cases modifiées sous les pots indique sa position, l’ancienne teinte et la nouvelle. Lettres puis Agrandir permet de lire une grille serrée."],
-      ["6 · Conserver une copie","Enregistrer télécharge le projet JSON modifiable. Ouvrir le recharge. La feuille SVG sert à poser les pièces. Rien n’est enregistré automatiquement."],
-      ["Un raccourci pour essayer","Dans Exemples, choisissez La tulipe. Passez le pot C de 8 à 9. Vérifiez la réservation au rang 3, colonne 3, puis consultez la feuille."]
-    ];
-    for(const [title,desc] of notes) body.append(heading(title),explanation(desc));
+    popup(m(saving?"saveHelp":"guide"),m("ok"),null,{single:true,help:true});
+    const notes=saving?["keep","name","open","paper","privacy"].map(key=>[key+"Heading",key+"Help"]):
+      [...[1,2,3,4,5,6].map(i=>["step"+i,"help"+i]),["shortcut","tryIt"]];
+    for(const [title,desc] of notes) body.append(heading(m(title)),explanation(m(desc)));
   }
   $("saving").onclick=()=>guide(true);
   $("help").onclick=()=>guide();
+  const switches=[$("language"),$("dialog-language")];
+  const staticNodes=new Set();
+  for(const [data,attr] of [["text",""],["title","title"],["label","aria-label"],["content","content"]]){
+    for(const node of document.querySelectorAll("[data-"+data+"]")){
+      staticNodes.add(node);
+      put(node,m(node.dataset[data]),attr);
+    }
+  }
+  function switchLabels() {
+    document.documentElement.lang=lang;
+    for(const a of switches){
+      a.lang=lang==="en"?"fr":"en";
+      put(a,lang==="en"?"Français":"English");
+      a.title=lang==="en"?"Passer au français":"Switch to English";
+    }
+  }
+  function setLanguage(next) {
+    if(next===lang) return;
+    lang=next;
+    clearToast();
+    switchLabels();
+    staticNodes.forEach(translate);
+    if(welcome){
+      p=L.example(lang,"agrumes");
+      r=B.solve(p);
+      baseline=point(p,r,"opening");
+    }
+    render(true);
+    if(dialog.open){
+      dialog.querySelectorAll("*").forEach(translate);
+      if(refreshSheet) refreshSheet();
+    }
+  }
+  for(const a of switches) {
+    // Un clic de souris sur la langue ne doit pas couper une frappe en deux.
+    a.onmousedown=e=>{
+      if(e.button===0&&document.activeElement?.matches("input,textarea")) e.preventDefault();
+    };
+    a.onclick=()=>{
+      const next=lang==="en"?"fr":"en";
+      const fragment="#"+next;
+      try { history.replaceState(null,"",fragment); }
+      catch { location.hash=fragment; }
+      setLanguage(next);
+    };
+  }
+  window.addEventListener("hashchange",()=>setLanguage(readLanguage()));
+  switchLabels();
   for(const a of document.querySelectorAll("[data-icon]")) a.prepend(icon(a.dataset.icon));
   for(const a of document.querySelectorAll("[data-after]")) a.append(icon(a.dataset.after));
   render();

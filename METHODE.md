@@ -8,7 +8,8 @@ Aucune construction ni dépendance à télécharger. Ouvrez `index.html` localem
 | `atelier.js` | Actions, formulaires, comparaison, annulation, téléchargements |
 | `image.js` | Lecture d’une image locale, vérification de l’en-tête, cadrage et réduction |
 | `calcul.js` | Validation, palette, affectation, pose et enregistrement des rangs |
-| `feuille.js` | Feuille autonome au format SVG |
+| `langues.js` | Libellés français et anglais, diagnostics, noms par défaut des exemples et des téléchargements |
+| `feuille.js` | Feuille autonome au format SVG et tirage A4 dans la langue affichée |
 | `exemples.js`, `exemples/` | Deux grilles modifiables et un dessin pour l’import |
 | `tests/` | Contrôles reproductibles du moteur, des exemples et de la feuille |
 
@@ -34,6 +35,16 @@ L’objectif porte sur les cases individuelles. Il ne juge ni la reconnaissance 
 
 Si la quantité reste à 1 à la sortie, la nouvelle répartition est conservée. Lors d’une seconde édition, revenir à 10 peut alors choisir une autre position en cas d’égalité de coût. Pour retrouver l’état antérieur à cette baisse, utilisez la flèche Annuler. Les changements de forme seuls, comme `10` et `010`, restent des saisies distinctes dans le fichier.
 
+## Deux langues dans le même atelier
+
+Sans fragment, la page s’ouvre en français. [index.html#en](https://pliquartz.github.io/fond-de-boite/#en) sélectionne l’anglais. Le bouton de langue change le fragment de la page et les textes visibles, sans rechargement. Le projet n’est jamais placé dans l’adresse. Aucun choix de langue n’est enregistré par le programme.
+
+Les libellés sont reliés explicitement à l’élément de l’interface ou à son attribut accessible. La traduction met à jour les textes du dialogue ouvert sans recréer les champs. Elle préserve le projet, les saisies, les réservations, le repère de comparaison et l’historique. Les noms d’un exemple neuf sont proposés dans la langue active. Après adoption du projet, ses textes appartiennent aux données. Même une valeur identique à un libellé d’écran reste telle quelle. Les titres et noms de pots d’un fichier importé suivent toujours cette règle.
+
+Le moteur et le lecteur d’images fournissent leurs diagnostics d’origine. La fonction `diagnostic` de [langues.js](langues.js) reconnaît les messages prévus, y compris les numéros de ligne et de case. Lors d’un ajout, mettre à jour les deux versions du message et ajouter un cas de refus. Une erreur inconnue entraîne une invitation à vérifier la saisie.
+
+`Feuille.svg(projet)` conserve le résultat français. `Feuille.svg(projet, "en")` produit les consignes anglaises à partir des mêmes lettres, couleurs, réservations et comptes. L’aperçu, le téléchargement et l’impression utilisent le même générateur.
+
 ## Fichier modifiable
 
 JSON UTF-8, limité à 128 Kio. Examinez [le petit projet incomplet](exemples/tulipe.json). Les clés supplémentaires ou manquantes, la version inconnue et les incohérences de dimensions ou de codes bloquent l’ouverture.
@@ -53,19 +64,27 @@ La lecture vérifie la syntaxe puis examine le texte original, avant d’utilise
 | `pins` | Chaîne de w × h lettres ou points. Un point signifie absence de réservation. Les positions déjà collées portent un point |
 | `prior` | Dernière proposition de lettres pour toute la grille, ou `null`. Sert à départager les égalités. Les rangs collés doivent être identiques. La répartition est recalculée à l’ouverture |
 
-Le repère visible dans le relevé des modifications sert à comparer deux feuilles de travail. Il reste en mémoire dans la fenêtre. Il est distinct de `prior`, qui sert uniquement au calcul. Une comparaison signale un changement de lettre ou de code RVB dans les cases libres. Un changement de nom seul ne modifie pas la pose.
+Le repère visible dans le relevé des modifications sert à comparer deux feuilles de travail. Il reste en mémoire dans la fenêtre. Il est distinct de `prior`, qui départage les solutions de même coût.
+
+Quand le stock bloque le calcul, l’aperçu d’ouverture peut lire dans `prior` les lettres des rangs non collés pour distinguer deux brouillons. Si `prior` est nul, aucun rang mémorisé n’est inventé. Les réservations actuelles peuvent différer des lettres conservées. L’aperçu signale cette différence et le prochain calcul respecte les réservations. Pour un stock estimé qui permet le calcul, l’aperçu indique les lettres estimées. Dans les deux cas, l’impression du plan et la déduction restent bloquées jusqu’à obtention d’une feuille valide.
+
+Une comparaison signale un changement de lettre ou de code RVB dans les cases libres. Un changement de nom seul ne modifie pas la pose.
+
+Le format 1 est commun aux deux langues et à la version 1.0.0. Il ne contient aucun champ de langue. Le nom suggéré dépend uniquement des dimensions, du nombre de rangs collés et de la disponibilité de la feuille. Un stock incomplet, une réservation impossible ou une estimation non confirmée donne `-prep.json`. Une feuille disponible donne `-plan.json`. Un nom n’identifie pas un projet de façon unique. Le navigateur peut modifier ce nom et l’atelier ne peut pas confirmer que le fichier a été conservé.
 
 ## Refaire les contrôles
 
 Avec une version récente de Node.js déjà disponible, depuis ce dossier, exécutez
 
 ```sh
-node --test tests/calcul.test.cjs tests/atelier.test.cjs tests/reprise.test.cjs
+node --test tests/calcul.test.cjs tests/atelier.test.cjs tests/reprise.test.cjs tests/langues.test.cjs
 ```
 
 Le test des petits stocks énumère les affectations admissibles pour 2 500 entrées déterministes et compare leurs minima au calcul. Un deuxième jeu construit 500 stocks à partir de plans réalisables, vérifie chaque réservation, valide le rang suivant, recharge le projet et vérifie les comptes. Les contrôles de la feuille relisent les lettres, les couleurs et les comptes imprimés.
 
 Le fichier [reprise.test.cjs](tests/reprise.test.cjs) compare les plans, les JSON, les feuilles et les rangs validés après des saisies équivalentes. Il comporte aussi des clés répétées ou échappées, des textes à ne pas confondre avec des clés et des finitions identiques à l’écran.
+
+[langues.test.cjs](tests/langues.test.cjs) vérifie les libellés, les noms proposés, la lecture des erreurs, le contenu des deux feuilles et les exemples neufs. Dans la page, essayez la tulipe [en anglais](README.en.md). Changez de langue avec une quantité vide ou un rang partiellement saisi. Vérifiez la saisie et les annulations, puis rouvrez la copie dans l’autre langue. Contrôlez que le brouillon et le plan demandent deux noms différents.
 
 Pour l’interface, refaites les deux parcours du [guide](README.md). Essayez aussi de réserver plus de pièces d’une couleur que le pot n’en contient, puis de vider une quantité. Enregistrez ce brouillon, fermez la page et rechargez-le. Le champ doit rester vide. Essayez d’ouvrir un fichier de texte ordinaire. Le projet courant doit rester disponible. Vérifiez qu’une feuille récupérée avant un changement de stock n’est pas confondue avec les nouvelles instructions.
 

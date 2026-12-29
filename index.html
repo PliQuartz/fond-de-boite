@@ -6,13 +6,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Adaptez un motif aux carrés encore dans vos pots. Gardez les rangs déjà collés et imprimez le plan de pose. Tout se passe sur votre appareil.">
-  <title>Fond de boîte · Atelier de mosaïque</title>
+  <meta data-content="description" name="description" content="Adaptez un motif aux carrés encore dans vos pots. Gardez les rangs déjà collés et imprimez le plan de pose. Tout se passe sur votre appareil.">
+  <title data-text="page">Fond de boîte · Atelier de mosaïque</title>
   <link rel="icon" href="marque.svg" type="image/svg+xml">
   <link rel="stylesheet" href="atelier.css">
   <script defer src="calcul.js"></script>
   <script defer src="exemples.js"></script>
   <script defer src="image.js"></script>
+  <script defer src="langues.js"></script>
   <script defer src="feuille.js"></script>
   <script defer src="atelier.js"></script>
 </head>
@@ -20,54 +21,55 @@
   <header class="mast">
     <div class="wrap bar">
       <div class="identity"><div class="brand"><img src="marque.svg" width="36" height="36" alt="">Fond de boîte</div>
-        <span>Une mosaïque avec les pièces qui vous restent</span></div>
-      <nav aria-label="Projet">
-        <button type="button" id="help" class="quiet" data-icon="help">Guide</button>
+        <span data-text="motto">Une mosaïque avec les pièces qui vous restent</span></div>
+      <nav data-label="nav" aria-label="Projet">
+        <button type="button" id="language" class="quiet language" lang="en" data-icon="globe">English</button>
+        <button type="button" id="help" class="quiet" data-icon="help" data-text="help">Guide</button>
         <span class="divider" aria-hidden="true"></span>
-        <button type="button" id="open" class="quiet" data-icon="open" title="Ouvrir un projet JSON">Ouvrir</button>
-        <button type="button" id="save" class="line" data-icon="save" title="Télécharger le projet modifiable en JSON">Enregistrer</button>
+        <button type="button" id="open" class="quiet" data-icon="open" data-title="openTitle" title="Ouvrir un projet JSON" data-text="open">Ouvrir</button>
+        <button type="button" id="save" class="line" data-icon="save" title="Télécharger le projet modifiable en JSON" data-text="save">Enregistrer</button>
       </nav>
     </div>
   </header>
   <main class="wrap">
-    <noscript>Activez JavaScript dans le navigateur pour calculer une répartition locale.</noscript>
+    <noscript>Activez JavaScript dans le navigateur pour calculer une répartition locale. <span lang="en">Enable JavaScript to calculate a layout on this device.</span></noscript>
     <div class="intro">
       <div>
         <div class="heading">
-          <h1 id="title"></h1>
-          <button id="rename" class="quiet round" aria-label="Renommer le projet" title="Renommer le projet" data-icon="edit"></button>
+          <h1 id="title" translate="no"></h1>
+          <button id="rename" class="quiet round" data-label="renameTitle" aria-label="Renommer le projet" data-title="renameTitle" title="Renommer le projet" data-icon="edit"></button>
         </div>
         <div class="meta"><span id="dimensions"></span><span class="pip"></span>
-          <button class="inline" id="examples" data-after="down">Exemples</button>
+          <button class="inline" id="examples" data-after="down" data-text="examples">Exemples</button>
         </div>
       </div>
       <div class="actions">
-        <button id="image" class="line" data-icon="image">Mon image</button>
-        <button id="sheet" class="solid" data-icon="print">Feuille de pose</button>
+        <button id="image" class="line" data-icon="image" data-text="image">Mon image</button>
+        <button id="sheet" class="solid" data-icon="print" data-text="sheet">Feuille de pose</button>
       </div>
     </div>
     <div class="work">
-      <section class="board panel" aria-label="Plan de la mosaïque">
+      <section class="board panel" data-label="board" aria-label="Plan de la mosaïque">
         <div class="tools">
-          <div class="seg" role="group" aria-label="Afficher la grille">
-            <button data-mode="motif" aria-pressed="true">Motif</button>
-            <button data-mode="codes" aria-pressed="false">Lettres</button>
-            <button data-mode="model" aria-pressed="false">Modèle</button>
+          <div class="seg" role="group" data-label="view" aria-label="Afficher la grille">
+            <button data-mode="motif" aria-pressed="true" data-text="motif">Motif</button>
+            <button data-mode="codes" aria-pressed="false" data-text="codes">Lettres</button>
+            <button data-mode="model" aria-pressed="false" data-text="model">Modèle</button>
           </div>
-          <button class="inline" id="record" data-icon="rows">Rangs déjà collés</button>
+          <button class="inline" id="record" data-icon="rows" data-text="record">Rangs déjà collés</button>
           <div class="history">
-            <button id="undo" class="quiet round" data-icon="undo" title="Annuler la dernière modification" aria-label="Annuler la dernière modification" disabled></button>
-            <button id="redo" class="quiet round" data-icon="redo" title="Rétablir la modification" aria-label="Rétablir la modification" disabled></button>
+            <button id="undo" class="quiet round" data-icon="undo" data-title="undo" title="Annuler la dernière modification" data-label="undo" aria-label="Annuler la dernière modification" disabled></button>
+            <button id="redo" class="quiet round" data-icon="redo" data-title="redo" title="Rétablir la modification" data-label="redo" aria-label="Rétablir la modification" disabled></button>
           </div>
         </div>
         <div id="ribbon" hidden></div>
         <div id="field">
-          <div id="grid" role="grid" aria-label="Cases de haut en bas et de gauche à droite" aria-describedby="grid-tip"></div>
+          <div id="grid" role="grid" data-label="grid" aria-label="Cases de haut en bas et de gauche à droite" aria-describedby="grid-tip"></div>
         </div>
         <div class="legend">
           <p id="grid-tip"></p>
           <button class="inline" id="magnify" aria-pressed="false" hidden>Agrandir</button>
-          <button class="inline" id="locate" data-icon="locate">Choisir une case</button>
+          <button class="inline" id="locate" data-icon="locate" data-text="locate">Choisir une case</button>
         </div>
         <section class="next" aria-labelledby="next-title">
           <div class="next-top">
@@ -76,26 +78,26 @@
           </div>
           <div id="runs"></div>
           <div class="next-actions">
-            <button id="advance" class="soft" data-icon="check">Valider la pose</button>
-            <button id="to-pots" class="inline" data-icon="down">Voir les pots</button>
+            <button id="advance" class="soft" data-icon="check" data-text="advance">Valider la pose</button>
+            <button id="to-pots" class="inline" data-icon="down" data-text="toPots">Voir les pots</button>
           </div>
         </section>
       </section>
       <section class="ledger panel" aria-labelledby="pots-title">
         <div class="section-top">
-          <h2 id="pots-title" tabindex="-1">Dans les pots</h2>
-          <button id="add" class="inline" data-icon="plus">Ajouter</button>
+          <h2 id="pots-title" tabindex="-1" data-text="pots">Dans les pots</h2>
+          <button id="add" class="inline" data-icon="plus" data-text="add">Ajouter</button>
         </div>
-        <p class="tip" id="pot-tip">Indiquez les pièces qui vous restent. Cliquez sur une couleur pour la modifier.</p>
+        <p class="tip" id="pot-tip" data-text="potHint">Indiquez les pièces qui vous restent. Cliquez sur une couleur pour la modifier.</p>
         <div id="estimate" hidden>
-          <strong>Stock estimé d’après l’image</strong>
-          <p>Comptez les pièces encore dans vos pots et corrigez les quantités avant de confirmer.</p>
-          <button id="confirm" class="line" data-icon="check">Confirmer mes quantités</button>
+          <strong data-text="estimate">Stock estimé d’après l’image</strong>
+          <p data-text="checkEstimate">Comptez les pièces encore dans vos pots et corrigez les quantités avant de confirmer.</p>
+          <button id="confirm" class="line" data-icon="check" data-text="confirmStock">Confirmer mes quantités</button>
         </div>
-        <table aria-label="Inventaire et utilisation des couleurs" aria-describedby="pot-tip">
-          <thead><tr><th scope="col">Couleur</th><th scope="col">En pot</th><th scope="col">À poser</th><th scope="col">Reste</th></tr></thead>
+        <table data-label="inventory" aria-label="Inventaire et utilisation des couleurs" aria-describedby="pot-tip">
+          <thead><tr><th scope="col" data-text="colour">Couleur</th><th scope="col" data-text="stock">En pot</th><th scope="col" data-text="use">À poser</th><th scope="col" data-text="left">Reste</th></tr></thead>
           <tbody id="pots"></tbody>
-          <tfoot><tr><th scope="row">Total</th><td id="total"></td><td id="need"></td><td id="left"></td></tr></tfoot>
+          <tfoot><tr><th scope="row" data-text="total">Total</th><td id="total"></td><td id="need"></td><td id="left"></td></tr></tfoot>
         </table>
         <div id="summary" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="review">
@@ -105,8 +107,8 @@
       </section>
     </div>
     <footer>
-      <span data-icon="local">Sur cet appareil · Aucune sauvegarde automatique</span>
-      <button class="inline" id="saving">Comment garder mon travail ?</button>
+      <span data-icon="local" data-text="local">Sur cet appareil · Aucune sauvegarde automatique</span>
+      <button class="inline" id="saving" data-text="saving">Comment garder mon travail ?</button>
     </footer>
   </main>
   <input type="file" id="project-input" accept="application/json,.json" hidden>
@@ -114,7 +116,8 @@
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="modal-head">
       <h2 id="dialog-title"></h2>
-      <button id="close" class="quiet round" type="button" aria-label="Fermer" data-icon="close"></button>
+      <button id="dialog-language" class="quiet language" type="button" lang="en" data-icon="globe">English</button>
+      <button id="close" class="quiet round" type="button" data-label="close" aria-label="Fermer" data-icon="close"></button>
     </div>
     <form id="form" novalidate>
       <div id="dialog-body"></div>

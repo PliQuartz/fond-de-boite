@@ -1,21 +1,22 @@
 "use strict";
 
 // Feuille autonome. Aucune référence à l'image, aux fichiers ou au système.
-const Feuille = (function(B) {
+const Feuille = (function(B,L) {
   const esc = value => String(value).replace(/[&<>"']/g,c=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"
   })[c]);
   const f = number=>Number(number.toFixed(2));
   const ink="#142e2a", accent="#0f624f";
-  function svg(p) {
+  function svg(p,lang="fr") {
+    const t=(key,...values)=>L.text(lang,key,...values);
     const r=B.solve(p);
-    if(!r.ok) throw new Error("Le stock ne permet pas de produire la feuille de pose.");
-    if(p.estimated) throw new Error("Confirmez vos quantités avant de produire la feuille de pose.");
+    if(!r.ok) throw new Error(t("errSheet"));
+    if(p.estimated) throw new Error(t("errEstimateSheet"));
     const placed=p.laid.length, free=placed<p.h;
     const out=[
-      '<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 1000 1414" role="img" aria-labelledby="title desc">',
-      `<title id="title">${esc(p.title)} · Feuille de pose</title>`,
-      `<desc id="desc">${p.w} colonnes, ${p.h} rangs dont ${placed} collés. ${r.open} pièces à poser. Lire chaque rang de gauche à droite.</desc>`,
+      '<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 1000 1414" role="img" aria-labelledby="title desc"'+(lang==="en"?' xml:lang="en" lang="en"':"")+">",
+      `<title id="title">${esc(p.title)} · ${esc(t("sheet"))}</title>`,
+      `<desc id="desc">${esc(t("sheetDescription",p.w,p.h,placed,r.open))}</desc>`,
       '<rect width="1000" height="1414" fill="white"/>',
       '<g font-family="Arial, sans-serif" fill="#142e2a">'
     ];
@@ -27,11 +28,11 @@ const Feuille = (function(B) {
       const fit=width && letters*size>width ? ` textLength="${width}" lengthAdjust="spacingAndGlyphs"` : "";
       add(`<text x="${f(x)}" y="${f(y)}" text-anchor="${anchor}" font-size="${f(size)}" font-weight="${weight}" fill="${color}"${fit}>${esc(value)}</text>`);
     };
-    text(52,55,"FOND DE BOÎTE     /     FEUILLE DE POSE",16,"start",700,accent);
-    text(948,55,`${p.w} colonnes × ${p.h} rangs`,18,"end");
+    text(52,55,t("sheetHeading"),16,"start",700,accent);
+    text(948,55,t("sheetDimensions",p.w,p.h),18,"end");
     text(52,104,p.title,Math.max(24,Math.min(36,891/units(p.title))),"start",700,ink,891);
-    text(52,143,free?`Reprendre au rang ${placed+1}   →   de gauche à droite`:"Tous les rangs sont collés",21,"start",700,accent);
-    text(948,143,`${placed} / ${p.h} collés   ·   ${r.open} à poser`,19,"end");
+    text(52,143,free?t("sheetResume",placed+1):t("sheetDone"),21,"start",700,accent);
+    text(948,143,t("sheetProgress",placed,p.h,r.open),19,"end");
     const size=Math.min(866/p.w,774/p.h,98);
     const x0=516-size*p.w/2, y0=569-size*p.h/2;
     const edge=Math.min(18,size*.66), letter=Math.min(37,size*.64);
@@ -61,12 +62,12 @@ const Feuille = (function(B) {
       rect(x0-3,y-2,size*p.w+6,4,"#ffffff");
       add(`<path d="M${f(x0-3)} ${f(y)}h${f(size*p.w+6)}" stroke="black" stroke-width="2" stroke-dasharray="9 4"/>`);
     }
-    text(52,989,"Coche en marge = rang collé     •     Point en coin = couleur réservée, incluse dans « À poser »",18);
+    text(52,989,t("sheetKey"),18);
     rect(52,1011,896,2,ink);
     const per=Math.ceil(r.pots.length/2);
     for(let side=0;side<2;side++){
       const origin=52+side*462;
-      for(const [dx,label] of [[0,"Couleur"],[282,"En pot"],[364,"À poser"],[434,"Reste"]]){
+      for(const [dx,label] of [[0,t("colour")],[282,t("stock")],[364,t("use")],[434,t("left")]]){
         text(origin+dx,1044,label,17,dx?"end":"start",700);
       }
       r.pots.slice(side*per,(side+1)*per).forEach((c,j)=>{
@@ -92,12 +93,13 @@ const Feuille = (function(B) {
       });
     }
     rect(52,1313,896,2,ink);
-    text(52,1348,"Les pots sont comptés après le dernier rang collé. Refaire la feuille après toute modification.",18);
-    text(52,1380,"Se fier aux lettres pour la pose. Les couleurs dépendent du papier et de l’écran.",16);
+    text(52,1348,t("sheetStock"),18);
+    text(52,1380,t("sheetCheck"),16);
     text(948,1380,"PliQuartz",16,"end",700,accent);
     add("</g></svg>");
     return out.join("\n")+"\n";
   }
   return {svg};
-})(typeof module!=="undefined"?require("./calcul.js"):Boite);
+})(typeof module!=="undefined"?require("./calcul.js"):Boite,
+   typeof module!=="undefined"?require("./langues.js"):Langues);
 if(typeof module!=="undefined") module.exports=Feuille;
