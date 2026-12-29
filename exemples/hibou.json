@@ -1,0 +1,70 @@
+{
+  "format": "fond-de-boite",
+  "version": 1,
+  "title": "Hibou",
+  "w": 7,
+  "h": 5,
+  "target": [
+    "#FCECC6",
+    "#162A4A",
+    "#FCECC6",
+    "#FCECC6",
+    "#FCECC6",
+    "#162A4A",
+    "#FCECC6",
+    "#FCECC6",
+    "#162A4A",
+    "#162A4A",
+    "#162A4A",
+    "#162A4A",
+    "#162A4A",
+    "#FCECC6",
+    "#FCECC6",
+    "#162A4A",
+    "#FFAF17",
+    "#162A4A",
+    "#FFAF17",
+    "#162A4A",
+    "#FCECC6",
+    "#FCECC6",
+    "#162A4A",
+    "#162A4A",
+    "#FCECC6",
+    "#162A4A",
+    "#162A4A",
+    "#FCECC6",
+    "#FCECC6",
+    "#FCECC6",
+    "#162A4A",
+    "#FCECC6",
+    "#162A4A",
+    "#FCECC6",
+    "#FCECC6"
+  ],
+  "palette": [
+    {
+      "code": "A",
+      "hex": "#FCECC6",
+      "name": "Crème",
+      "stock": "13"
+    },
+    {
+      "code": "B",
+      "hex": "#162A4A",
+      "name": "Nuit",
+      "stock": "14"
+    },
+    {
+      "code": "C",
+      "hex": "#FFAF17",
+      "name": "Ambre",
+      "stock": "1"
+    }
+  ],
+  "estimated": false,
+  "laid": [
+    "ABABABA"
+  ],
+  "pins": "................C.C................",
+  "prior": null
+}
